@@ -5,8 +5,8 @@
 //  SEASON_SUFFIX : 지금 점수가 쌓이는 게시판 접미사 (scores_s1, plays_s1 ...)
 //  SEASON_START  : 현재 시즌 시작일 (YYYY-MM-DD)
 //  SEASONS_DATA  : 끝난 시즌 1위 목록 (오래된 순). 시작 화면 "👑 시즌 1위"에 표시
-window.SEASON_SUFFIX = "_s10";
-window.SEASON_START = "2026-11-30";
+window.SEASON_SUFFIX = "_s11";
+window.SEASON_START = "2026-12-07";
 window.SEASONS_DATA = [
   {
     "n": 1,
@@ -59,6 +59,12 @@ window.SEASONS_DATA = [
   {
     "n": 9,
     "range": "11.23 ~ 11.29",
+    "name": "",
+    "score": 0
+  },
+  {
+    "n": 10,
+    "range": "11.30 ~ 12.06",
     "name": "",
     "score": 0
   }
