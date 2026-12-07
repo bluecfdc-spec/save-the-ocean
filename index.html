@@ -77,6 +77,11 @@
   #ctlMode { display: none !important; }   /* 양손 모드 없앰 */
   #ctlHand { right: 8px; display: none; }
   #ctlHand.show { display: flex; }
+  /* 좌수/우수: 손·레버 메달 그림 (assets/ui) */
+  /* 레이더(빨간 틀) 바로 오른쪽, 레이더 높이에 맞춰 크게 + 금빛 테두리 빛으로 잘 보이게 */
+  #ctlHand { right: auto; left: calc(var(--radar-r, 74%) + 4px); bottom: calc(var(--radar-b, 12px) + (var(--radar-h, 64px) - var(--hand-s)) / 2); --hand-s: clamp(54px, calc(var(--radar-h, 64px) * 1.05), 84px); width: var(--hand-s); height: var(--hand-s); padding: 0; border: 0; border-radius: 50%; background: url(assets/ui/hand_right.webp) center / contain no-repeat; font-size: 0; color: transparent; filter: brightness(1.18) saturate(1.15) drop-shadow(0 0 2px #fff6c8) drop-shadow(0 0 7px #ffc94a) drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
+  #ctlHand:active { transform: scale(.92); }
+  #ctlHand.left { background-image: url(assets/ui/hand_left.webp); }
 
   /* ---------- Overlays ---------- */
   .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: rgba(3, 14, 28, .72); backdrop-filter: blur(2px); z-index: 5; }
@@ -129,6 +134,12 @@
   #soundBtns { position: fixed; right: 8px; top: calc(var(--app-w) * 0.103 + 6px); z-index: 25; display: flex; gap: 6px; }
   #soundBtns button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #7fb6e0; background: rgba(4,22,40,.72); color: #cfe3f5; font-size: 15px; cursor: pointer; line-height: 1; }
   #soundBtns button.off { opacity: .45; text-decoration: line-through; }
+  /* 배경음·효과음: 켜짐/꺼짐 메달 그림 (assets/ui) */
+  #soundBtns #bgmBtn, #soundBtns #sfxBtn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: url(assets/ui/bgm_on.webp) center / contain no-repeat; font-size: 0; color: transparent; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+  #soundBtns #sfxBtn { background-image: url(assets/ui/sfx_on.webp); }
+  #soundBtns #bgmBtn.off { background-image: url(assets/ui/bgm_off.webp); opacity: 1; }
+  #soundBtns #sfxBtn.off { background-image: url(assets/ui/sfx_off.webp); opacity: 1; }
+  #soundBtns button:active { transform: scale(.92); }
   #quitBtn { display: none; }
   body.playing #quitBtn { display: block; }
   #quitBtn.armed { background: #c0392b; border-color: #ffb3a8; box-shadow: 0 0 10px #ff5a4a; }
@@ -428,8 +439,8 @@
 <div id="facPick"><div class="fp-card"><h3 data-i18n="fp.title">⚔️ 세력을 선택하세요</h3><p data-i18n="fp.sub">적은 다른 두 세력의 잠수함으로 나와요. 게임이 끝나면 언제든 바꿀 수 있어요.</p><div class="fp-list"></div></div></div>
 <div id="soundBtns">
   <button id="quitBtn" data-i18n-label="quit.label" aria-label="게임 그만하기">🏳️</button>
-  <button id="bgmBtn" data-i18n-label="sound.bgm" aria-label="배경음 켜기/끄기">🌊</button>
-  <button id="sfxBtn" data-i18n-label="sound.sfx" aria-label="효과음 켜기/끄기">💥</button>
+  <button id="bgmBtn" data-i18n-label="sound.bgm" aria-label="배경음 켜기/끄기"></button>
+  <button id="sfxBtn" data-i18n-label="sound.sfx" aria-label="효과음 켜기/끄기"></button>
 </div>
 <button id="langBtn" data-i18n="lang">🌐 EN</button>
 <div id="app">
@@ -446,7 +457,7 @@
     <div id="flash"></div>
     <button class="ctl" id="ctlMode" data-i18n-label="aria.ctl" aria-label="조작 방식 전환">🤲 양손</button>
     <button id="skillBtn" type="button" aria-label="special"></button>
-    <button class="ctl" id="ctlHand" data-i18n-label="aria.hand" aria-label="사용 손 전환">▶ 우수</button>
+    <button class="ctl" id="ctlHand" data-i18n-label="aria.hand" aria-label="사용 손 전환"></button>
     <div id="toast"></div>
 
     <div class="overlay" id="startOverlay">

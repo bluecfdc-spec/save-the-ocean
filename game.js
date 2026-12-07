@@ -114,6 +114,11 @@
     radar.x = Math.round((W - radar.w) / 2); radar.y = Math.round(H - radar.h - H * 0.02);
     const s = radar.w / 440;
     radar.ix = radar.x + 31 * s; radar.iy = radar.y + 29 * s; radar.iw = 378 * s; radar.ih = 120 * s;
+    // 좌수/우수 버튼을 레이더 바로 오른쪽에 붙이기 위한 위치 (화면 px)
+    const rs = document.documentElement.style;
+    rs.setProperty('--radar-r', Math.round((radar.x + radar.w) * k) + 'px');
+    rs.setProperty('--radar-b', Math.round((viewH - offY - radar.y - radar.h) * k) + 'px');
+    rs.setProperty('--radar-h', Math.round(radar.h * k) + 'px');
     if (ship) ship.y = surfaceY;
   }
   window.addEventListener('resize', resize);
@@ -1461,7 +1466,7 @@
     const left = localStorage.getItem('savetheocean_lefthand') === '1';
     panel.classList.toggle('one', one); panel.classList.toggle('left-hand', one && left);
     ctlMode.textContent = one ? t('ctl.one') : t('ctl.two');
-    ctlHand.textContent = left ? t('ctl.left') : t('ctl.right');
+    ctlHand.classList.toggle('left', left); ctlHand.title = left ? t('ctl.left') : t('ctl.right');
     ctlHand.classList.toggle('show', one);
     if (typeof renderSkill === 'function') renderSkill();
   }
@@ -1469,6 +1474,7 @@
   ctlHand.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const left = localStorage.getItem('savetheocean_lefthand') === '1'; localStorage.setItem('savetheocean_lefthand', left ? '0' : '1'); applyCtl(); SFX.click(); showToast(left ? t('toast.right') : t('toast.left')); });
 
   // 사운드: 배경음(바다·심해) / 효과음 따로
+  ['bgm_on','bgm_off','sfx_on','sfx_off','hand_left','hand_right'].forEach(n => { new Image().src = 'assets/ui/' + n + '.webp'; });  // 버튼 그림 미리 받기(눌렀을 때 깜빡임 방지)
   const bgmBtn = document.getElementById('bgmBtn'), sfxBtn = document.getElementById('sfxBtn');
   function applyBgm(m) { SFX.setBgmMuted(m); bgmBtn.classList.toggle('off', m); localStorage.setItem('savetheocean_bgm_muted', m ? '1' : '0'); }
   function applySfx(m) { SFX.setSfxMuted(m); sfxBtn.classList.toggle('off', m); localStorage.setItem('savetheocean_sfx_muted', m ? '1' : '0'); }
