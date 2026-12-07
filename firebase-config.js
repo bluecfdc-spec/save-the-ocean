@@ -14,7 +14,7 @@ window.FIREBASE_CONFIG = {
 // 점수 컬렉션 기본 이름
 window.SCORES_COLLECTION = "scores";
 
-// 시즌 접미사·지난 시즌 1위 목록은 season.js 로 이동 (자동 갱신)
+// 시즌(3개월, 연 4번)은 leaderboard.js 가 날짜로 계산합니다. 지난 주간·월간 기록은 서버에 보관만 하고 보이지 않습니다 (2026-12-07)
 
 // 기본 공지
 //  · Firebase 콘솔의 visits/notice 문서가 있으면 그 내용이 우선합니다.

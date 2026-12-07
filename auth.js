@@ -30,6 +30,11 @@
   // 계정 삭제 (스토어 심사 요건): Firebase 계정을 지우고 이 기기의 프로필도 지운다
   A.deleteAccount = async function () {
     const u = A.user(); if (!u) return { ok: false, reason: 'no-user' };
+    // 서버 함수(deleteMe)가 있으면: 닉네임·기록·계정을 지우고, 무료 횟수만 남겨 재가입으로 3회가 다시 생기지 않게 한다
+    if (window.PASS && PASS.call) {
+      try { await PASS.call('deleteMe'); try { await fbAuth().signOut(); } catch (e) {} try { await N().FirebaseAuthentication.signOut(); } catch (e) {} return { ok: true }; }
+      catch (e) { console.warn('deleteMe failed, deleting on device', e); }
+    }
     try {
       try { await u.delete(); }
       catch (e) {

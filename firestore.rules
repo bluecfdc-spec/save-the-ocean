@@ -2,32 +2,143 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ───────── 공통 ─────────
-    // 스토어 로그인(Apple/Google)만 정식 기록. 익명은 *_test(웹 체험판)에서만
+    // ═════════════════ 공통 ═════════════════
+    // 스토어 로그인(Apple/Google)만 정식 기록. 익명은 *_test(웹 체험)에서만
     function storeUser() {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider in ['apple.com', 'google.com'];
     }
     function anyUser() { return request.auth != null; }
-    function stampedNow() {
-      return getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.last == request.time;
-    }
-    function okName(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 12; }
-    function okFlag(d) { return d.flag is string && d.flag.size() <= 3; }
-    function okFac(d)  { return d.faction is int && d.faction >= 1 && d.faction <= 3; }
     function okDate(d) { return d.date is string && d.date.size() <= 12; }
-    // 게임별 점수 상한: 오션 300만 / 스카이 60,000(초×100 = 10분) / 탱크 100만
-    function okScore(game, d) {
+    function okFac(d)  { return d.faction is int && d.faction >= 1 && d.faction <= 3; }
+
+    // ═════════════════ 오션럼블 (2026-12-07~ 시즌제) ═════════════════
+    //  시즌: 3개월(1~3월·4~6월·7~9월·10~12월) 연 4번, 한국 시간 기준.
+    //        시즌 1만 2026-12-01 ~ 2027-03-31 (12월 포함). 시즌 2 = 2027년 4~6월 …
+    //        (같은 계산: common/oc-season.js, functions/index.js)
+    function kst() { return request.time + duration.value(9, 'h'); }
+    function season() {
+      return (kst().year() == 2026 && kst().month() == 12) ? 1
+        : (kst().year() - 2027) * 4 + math.floor((kst().month() - 1) / 3) + 1;
+    }
+    function sfx() { return '_s' + string(season()); }
+
+    //  닉네임: 2~8자, 한글·영어·숫자만. 운영자 사칭·욕설 차단(자세한 목록은 common/oc-name.js — 여기는 마지막 방어선)
+    function okName(n) {
+      return n is string && n.matches('^[가-힣A-Za-z0-9]{2,8}$')
+        && !n.lower().matches('.*(admin|운영|관리자|gm[0-9]*$|official|공식|system|시스템|genesis|제네시스|moderator|staff|스태프|support|고객센터).*')
+        && !n.lower().matches('.*(시발|씨발|ㅅㅂ|병신|븅신|좆|존나|지랄|개새|새끼|미친놈|미친년|fuck|shit|bitch|sex|섹스|보지|자지).*');
+    }
+    function okFlag(f) { return f is string && f.matches('^[A-Z]{2}$'); }
+    function nameKey(n) { return n.lower(); }
+
+    // 지난 시즌 기록(scores_*, plays_* 와 월간 점령전)은 서버에 보관만 하고 어디서도 읽을 수 없다
+    // (컬렉션 이름이 아래 규칙 어디에도 맞지 않으면 기본으로 막힘)
+
+    // ── 프로필: 닉네임·국기·세력 (계정 하나에 하나, 언제든 바꿀 수 있음) ──
+    match /profiles/{uid} {
+      allow read: if anyUser() && request.auth.uid == uid;
+      allow create, update: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'flag', 'faction'])
+        && okName(request.resource.data.name) && okFlag(request.resource.data.flag) && okFac(request.resource.data)
+        // 닉네임은 이름표(names/)의 주인이어야 한다 → 중복 금지, 먼저 쓴 사람이 주인
+        && getAfter(/databases/$(database)/documents/names/$(nameKey(request.resource.data.name))).data.uid == uid;
+    }
+    // ── 이름표: 닉네임 중복 막기 (문서 ID = 소문자 닉네임) ──
+    match /names/{key} {
+      allow read: if true;   // "이미 쓰는 이름이에요" 미리 알려 주기용 (uid 만 있음)
+      allow create: if storeUser() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid && okName(key)
+        && nameKey(getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.name) == key;
+      // 이름을 바꾸면 옛 이름표는 본인이 지운다 (지금 프로필 이름이 아닐 때만)
+      allow delete: if storeUser() && resource.data.uid == request.auth.uid
+        && (!existsAfter(/databases/$(database)/documents/profiles/$(request.auth.uid))
+            || nameKey(getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.name) != key);
+    }
+
+    // ── 시즌 이용권: 결제 확인 서버(functions/)만 쓴다. 본인만 읽음 ──
+    //    문서 ID = uid + '_s' + 시즌 번호 (예: abc123_s1)
+    match /passes/{id} {
+      allow read: if anyUser() && id.matches('^' + request.auth.uid + '_s[0-9]+$');
+      allow write: if false;
+    }
+    // ── 계정 삭제 기록: 같은 스토어 계정으로 다시 가입해도 무료 3회가 다시 생기지 않게 (서버만 씀) ──
+    match /burned/{sub} { allow read, write: if false; }
+
+    function paid(uid) { return exists(/databases/$(database)/documents/passes/$(uid + sfx())); }
+    function providerSub() {
+      return request.auth.token.firebase.identities[request.auth.token.firebase.sign_in_provider][0];
+    }
+    function burnedBase() {
+      return exists(/databases/$(database)/documents/burned/$(providerSub()))
+        ? get(/databases/$(database)/documents/burned/$(providerSub())).data.freeUsed : 0;
+    }
+    function okScore(s) { return s is int && s > 0 && s <= 3000000; }
+
+    // ── 계정: 무료 등록 횟수(평생 3회) · 마지막 등록 시각(20초에 1번) · 방금 올린 점수 ──
+    match /accounts/{uid} {
+      allow read: if anyUser() && request.auth.uid == uid;
+      allow create: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.last == request.time && okScore(request.resource.data.lastScore)
+        && request.resource.data.freeUsed == burnedBase() + (paid(uid) ? 0 : 1)
+        && request.resource.data.freeUsed <= 3;
+      allow update: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.last == request.time && okScore(request.resource.data.lastScore)
+        && request.time > resource.data.last + duration.value(20, 's')
+        && request.resource.data.freeUsed == resource.data.freeUsed + (paid(uid) ? 0 : 1)
+        && request.resource.data.freeUsed <= 3;
+    }
+    function acct() { return getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data; }
+    function prof() { return getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data; }
+    // 기록 문서는 같은 묶음에서 계정이 갱신(방금 등록)됐을 때만, 그 점수로만
+    function stamped(d) { return acct().last == request.time && d.score == acct().lastScore; }
+
+    // ── 시즌 개인 기록: oc_best_s{N}/{uid} — 한 사람 한 문서 (최고 점수 · 누적 · 판 수) ──
+    match /{col}/{uid} {
+      allow read: if col.matches('^oc_best_s[0-9]+$');
+      allow create: if col == 'oc_best' + sfx() && storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'flag', 'faction', 'score', 'total', 'plays', 'date'])
+        && request.resource.data.uid == uid && okDate(request.resource.data)
+        && request.resource.data.name == prof().name && request.resource.data.flag == prof().flag && request.resource.data.faction == prof().faction
+        && request.resource.data.score == acct().lastScore && acct().last == request.time
+        && request.resource.data.total == acct().lastScore && request.resource.data.plays == 1;
+      allow update: if col == 'oc_best' + sfx() && storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'flag', 'faction', 'score', 'total', 'plays', 'date'])
+        && request.resource.data.uid == uid && okDate(request.resource.data)
+        && request.resource.data.name == prof().name && request.resource.data.flag == prof().flag && request.resource.data.faction == prof().faction
+        && acct().last == request.time
+        && request.resource.data.score == (acct().lastScore > resource.data.score ? acct().lastScore : resource.data.score)
+        && request.resource.data.total == resource.data.total + acct().lastScore
+        && request.resource.data.plays == resource.data.plays + 1;
+    }
+    // ── 시즌 점령전: oc_war_s{N}_{세력}/{자동} — 올린 점수 전부 (세력 합계는 서버 집계 쿼리로) ──
+    match /{col}/{id} {
+      allow read: if col.matches('^oc_war_s[0-9]+_[1-3]$');
+      allow create: if col.matches('^oc_war' + sfx() + '_[1-3]$') && storeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'score', 'faction', 'date'])
+        && request.resource.data.uid == request.auth.uid && okDate(request.resource.data)
+        && okFac(request.resource.data) && col == 'oc_war' + sfx() + '_' + string(request.resource.data.faction)
+        && request.resource.data.faction == prof().faction
+        && stamped(request.resource.data);
+    }
+
+    // ═════════════════ 스페이스·탱크 (2차 합본 — 지금 그대로) ═════════════════
+    function okNameOld(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 12; }
+    function okFlagOld(d) { return d.flag is string && d.flag.size() <= 3; }
+    function okScoreOld(game, d) {
       return d.score is int && d.score > 0
         && ((game == 'ocean' && d.score <= 3000000) || (game == 'sky' && d.score <= 60000) || (game == 'tank' && d.score <= 1000000));
     }
     function scoreDoc(game, d) {
       return d.keys().hasOnly(['name', 'score', 'date', 'flag', 'faction', 'uid'])
-        && d.uid == request.auth.uid && okScore(game, d) && okName(d) && okFlag(d) && okFac(d) && okDate(d);
+        && d.uid == request.auth.uid && okScoreOld(game, d) && okNameOld(d) && okFlagOld(d) && okFac(d) && okDate(d);
     }
-
-    // ───────── 계정 ─────────
-    match /users/{uid} {                       // 마지막 등록 시각(20초 1회 제한)
+    function stampedNow() {
+      return getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.last == request.time;
+    }
+    match /users/{uid} {                       // 스카이·탱크 마지막 등록 시각(20초 1회 제한)
       allow read: if anyUser() && request.auth.uid == uid;
       allow create: if anyUser() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == request.time;
@@ -35,32 +146,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == request.time
         && request.time > resource.data.last + duration.value(20, 's');
     }
-    match /profiles/{uid} {                    // 아이디·국기·세력(계정에 하나)
-      allow read: if anyUser() && request.auth.uid == uid;
-      allow create: if anyUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'flag', 'faction', 'facSetAt', 'facChanges', 'paid'])
-        && okName(request.resource.data) && okFlag(request.resource.data) && okFac(request.resource.data)
-        && request.resource.data.facChanges == 0 && request.resource.data.paid == false;
-      // 이름·국기는 자유, 세력은 바꿀 수 없음(변경권은 나중에 서버 함수로). paid 는 서버만
-      allow update: if anyUser() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'flag'])
-        && okName(request.resource.data) && okFlag(request.resource.data);
-    }
-
-    // ───────── 점수 ─────────
-    // 오션(기존 이름 유지): scores_sN (주간), scores_sYYYYMMF (월간 점령전)
-    match /{col}/{id} {
-      allow read: if col.matches('^(scores|plays)(_s[0-9]+)?$');
-      allow create: if col.matches('^scores(_s[0-9]+)?$') && storeUser() && stampedNow()
-        && scoreDoc('ocean', request.resource.data);
-    }
     // 스카이·탱크: {game}_scores_sN (주간), {game}_war_YYYYMM_F (월간)
     match /{col}/{id} {
       allow read: if col.matches('^(sky|tank)_(scores_s[0-9]+|war_[0-9]{6}_[1-3])$');
       allow create: if col.matches('^(sky|tank)_(scores_s[0-9]+|war_[0-9]{6}_[1-3])$') && storeUser() && stampedNow()
         && scoreDoc(col.split('_')[0], request.resource.data);
     }
-    // 웹 체험판: {game}_scores_test — 익명 로그인도 허용(출시 전 테스트용, 출시 때 닫음)
+    // 웹 체험판(통합 홈 시험): {game}_scores_test — 익명 로그인도 허용(출시 전 테스트용)
     match /{col}/{id} {
       allow read: if col.matches('^(ocean|sky|tank)_scores_test$');
       allow create: if col.matches('^(ocean|sky|tank)_scores_test$') && anyUser() && stampedNow()
@@ -70,8 +162,8 @@ service cloud.firestore {
     // ───────── 점령전 집계(허브가 읽음) — GitHub Actions 만 씀 ─────────
     match /war/{month} { allow read: if true; allow write: if false; }
 
-    // ───────── 제네시스 일정표(plan/) — 홍균·아내 구글 계정만 ─────────
-    // 아내분 메일은 저장소에 올리지 않고 Firebase 콘솔 규칙에서만 'WIFE_EMAIL' 자리를 바꿔 넣는다.
+    // ───────── 제네시스 일정표(plan/) — 홍균·시뇽 구글 계정만 ─────────
+    // 시뇽 메일은 저장소에 올리지 않고 Firebase 콘솔 규칙에서만 'WIFE_EMAIL' 자리를 바꿔 넣는다.
     match /genesis_tasks/{id} {
       allow read, write: if request.auth != null
         && request.auth.token.email_verified == true
