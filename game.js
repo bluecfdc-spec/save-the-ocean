@@ -1409,7 +1409,7 @@
     const left = localStorage.getItem('savetheocean_lefthand') === '1';
     panel.classList.toggle('one', one); panel.classList.toggle('left-hand', one && left);
     ctlMode.textContent = one ? t('ctl.one') : t('ctl.two');
-    ctlHand.textContent = left ? t('ctl.left') : t('ctl.right');
+    ctlHand.classList.toggle('left', left); ctlHand.title = left ? t('ctl.left') : t('ctl.right');
     ctlHand.classList.toggle('show', one);
     if (typeof renderSkill === 'function') renderSkill();
   }
@@ -1417,6 +1417,7 @@
   ctlHand.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const left = localStorage.getItem('savetheocean_lefthand') === '1'; localStorage.setItem('savetheocean_lefthand', left ? '0' : '1'); applyCtl(); SFX.click(); showToast(left ? t('toast.right') : t('toast.left')); });
 
   // 사운드: 배경음(바다·심해) / 효과음 따로
+  ['bgm_on','bgm_off','sfx_on','sfx_off','hand_left','hand_right'].forEach(n => { new Image().src = 'assets/ui/' + n + '.webp'; });  // 버튼 그림 미리 받기(눌렀을 때 깜빡임 방지)
   const bgmBtn = document.getElementById('bgmBtn'), sfxBtn = document.getElementById('sfxBtn');
   function applyBgm(m) { SFX.setBgmMuted(m); bgmBtn.classList.toggle('off', m); localStorage.setItem('savetheocean_bgm_muted', m ? '1' : '0'); }
   function applySfx(m) { SFX.setSfxMuted(m); sfxBtn.classList.toggle('off', m); localStorage.setItem('savetheocean_sfx_muted', m ? '1' : '0'); }
