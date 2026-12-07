@@ -1,5 +1,5 @@
 # 오션럼블 서버 반영 — main 에 합쳐지면 Firestore 규칙(firestore.rules)과 서버 함수(ocean-app/functions)를 올린다
-#  · 필요: 시크릿 FIREBASE_SA (서비스 계정 JSON — 이미 있음. 'Firebase 규칙 관리자'·'Cloud Functions 관리자' 권한 필요)
+#  · 필요: 시크릿 SINYONG_EMAIL (일정표 규칙용 시뇽 메일) · 시크릿 FIREBASE_SA (서비스 계정 JSON — 이미 있음. 'Firebase 규칙 관리자'·'Cloud Functions 관리자' 권한 필요)
 #  · 서버 함수는 Blaze(종량) 요금제에서만 올라감. 시크릿 RC_SECRET(RevenueCat 비밀 키)이 있으면 함께 넣음
 name: ocean-server
 on:
@@ -22,7 +22,12 @@ jobs:
           [ -n "$SA" ] || { echo "::error::시크릿 FIREBASE_SA 가 없습니다"; exit 1; }
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
       - name: Firestore 규칙 올리기
-        run: npx -y firebase-tools@14 deploy --only firestore:rules --project save-the-ocean-a96f1 --non-interactive
+        env: { SY: "${{ secrets.SINYONG_EMAIL }}" }
+        run: |
+          # 일정표(genesis_tasks) 규칙의 'WIFE_EMAIL' 자리는 저장소에 메일을 올리지 않으려고 비워 둔 것 → 시크릿으로 채운다
+          [ -n "$SY" ] || { echo "::error::시크릿 SINYONG_EMAIL 이 없어 규칙을 올리지 않았습니다 (올리면 시뇽 일정표 접근이 끊김)"; exit 1; }
+          sed -i "s/'WIFE_EMAIL'/'$SY'/" firestore.rules
+          npx -y firebase-tools@14 deploy --only firestore:rules --project save-the-ocean-a96f1 --non-interactive
       - name: 서버 함수 올리기 (Blaze 요금제 필요)
         continue-on-error: true
         env: { RC: "${{ secrets.RC_SECRET }}" }
