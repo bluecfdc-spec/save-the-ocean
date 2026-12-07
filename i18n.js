@@ -406,6 +406,80 @@
     }
   };
 
+  // ── 시즌제·닉네임·이용권 (2026-12-07) ──
+  Object.assign(DICT.ko, {
+    'tab.top': '🏆 시즌 TOP 10',
+    'war.title': '시즌 {n} 점령전 · {a} ~ {b}',
+    'lb.seasonHead': '시즌 {n} · {a} ~ {b}',
+    'lb.me.best': '내 최고', 'lb.me.rank': '전체 {n}등', 'lb.me.total': '내 누적', 'lb.me.plays': '{n}판',
+    'lb.me.none': '이번 시즌 내 기록이 아직 없어요', 'lb.me.login': '로그인하고 기록을 올리면 내 등수가 보여요', 'lb.me.app': '📱 내 기록·등수는 앱에서 볼 수 있어요',
+    'hall.title': '👑 시즌별 1등 (개인 · 세력)', 'hall.first': '시즌 {n} 진행 중 — {d}에 시즌이 끝나면 첫 1등이 기록돼요',
+    'reg.left': '무료 등록 {n}회 남음 ({m}회 중)', 'reg.none': '무료 3회를 다 썼어요 · 시즌 이용권 {p}이면 이번 시즌 무제한',
+    'reg.pass': '🎫 시즌 이용권 사용 중 · {d}까지 무제한 등록', 'reg.buy': '🎫 시즌 이용권 {p}', 'reg.login': '로그인하면 무료로 {n}회 올릴 수 있어요',
+    'reg.done.best': '이번 시즌 내 최고 기록!', 'reg.done.rank': '(내 최고 전체 {n}등)',
+    'over.rank': '이번 시즌 전체 {rank}등 기록이에요!',
+    'prof.name': '닉네임 (2~8자, 한글·영어·숫자)', 'prof.faction': '세력 — 언제든 바꿀 수 있어요', 'prof.saving': '저장 중…',
+    'pass.restore': '구매 복원', 'pass.buying': '결제 중…', 'pass.done': '🎫 이용권이 생겼어요! {d}까지 무제한',
+    'pass.err.web': '앱에서만 살 수 있어요.', 'pass.err.no-product': '스토어 상품을 불러오지 못했어요. 잠시 후 다시 해 주세요.',
+    'pass.err.verify': '결제는 됐는데 확인이 늦어지고 있어요. 잠시 뒤 프로필 → 구매 복원을 눌러 주세요.',
+    'pass.err.login': '먼저 로그인해 주세요.', 'pass.err.error': '결제가 완료되지 않았어요.',
+    'err.name-empty': '닉네임을 입력해 주세요.', 'err.name-space': '닉네임에 띄어쓰기는 쓸 수 없어요.',
+    'err.name-chars': '한글·영어·숫자만 쓸 수 있어요. (특수문자·이모지 안 돼요)', 'err.name-jamo': 'ㄱ, ㅏ 같은 낱자는 쓸 수 없어요. 완성된 글자로 써 주세요.',
+    'err.name-short': '닉네임은 2자 이상이어야 해요.', 'err.name-long': '닉네임은 8자까지예요.',
+    'err.name-admin': '운영자로 오해할 수 있는 이름은 쓸 수 없어요.', 'err.name-bad': '쓸 수 없는 말이 들어 있어요.',
+    'err.name-taken': '이미 다른 사람이 쓰는 닉네임이에요. 다른 이름을 골라 주세요.',
+    'err.flag': '국기를 골라 주세요.', 'err.faction': '세력을 골라 주세요.', 'err.offline': '인터넷 연결을 확인하고 다시 해 주세요.',
+    'toast.denied': '서버가 기록을 받지 않았어요. 잠시 후 다시 해 주세요.', 'toast.offline': '인터넷 연결을 확인하고 다시 해 주세요.', 'toast.max': '점수가 너무 커서 올릴 수 없어요.'
+  });
+  Object.assign(DICT.en, {
+    'tab.top': '🏆 Season TOP 10',
+    'war.title': 'Season {n} War · {a} – {b}',
+    'lb.seasonHead': 'Season {n} · {a} – {b}',
+    'lb.me.best': 'My best', 'lb.me.rank': 'rank #{n}', 'lb.me.total': 'My total', 'lb.me.plays': '{n} games',
+    'lb.me.none': 'No record of yours this season yet', 'lb.me.login': 'Sign in and post a score to see your rank', 'lb.me.app': '📱 Your record and rank are in the app',
+    'hall.title': '👑 Season champions (player · faction)', 'hall.first': 'Season {n} in progress — the first champions are recorded after {d}',
+    'reg.left': '{n} of {m} free posts left', 'reg.none': 'Free posts used up · Season Pass {p} = unlimited this season',
+    'reg.pass': '🎫 Season Pass active · unlimited until {d}', 'reg.buy': '🎫 Season Pass {p}', 'reg.login': 'Sign in to post {n} scores for free',
+    'reg.done.best': 'New season best!', 'reg.done.rank': '(your best: #{n})',
+    'over.rank': 'That\'s #{rank} this season!',
+    'prof.name': 'Nickname (2–8 letters or numbers)', 'prof.faction': 'Faction — change any time', 'prof.saving': 'Saving…',
+    'pass.restore': 'Restore purchase', 'pass.buying': 'Purchasing…', 'pass.done': '🎫 Season Pass active! Unlimited until {d}',
+    'pass.err.web': 'Available in the app only.', 'pass.err.no-product': 'Couldn\'t load the store item. Please try again.',
+    'pass.err.verify': 'Payment went through but confirmation is slow. Tap Profile → Restore purchase in a moment.',
+    'pass.err.login': 'Please sign in first.', 'pass.err.error': 'The purchase was not completed.',
+    'err.name-empty': 'Enter a nickname.', 'err.name-space': 'No spaces in nicknames.',
+    'err.name-chars': 'Letters and numbers only (no symbols or emoji).', 'err.name-jamo': 'Use complete Korean syllables only.',
+    'err.name-short': 'At least 2 characters.', 'err.name-long': 'Up to 8 characters.',
+    'err.name-admin': 'Names that look like staff aren\'t allowed.', 'err.name-bad': 'That name contains a banned word.',
+    'err.name-taken': 'That nickname is taken. Try another.',
+    'err.flag': 'Pick a flag.', 'err.faction': 'Pick a faction.', 'err.offline': 'Check your connection and try again.',
+    'toast.denied': 'The server didn\'t accept it. Try again shortly.', 'toast.offline': 'Check your connection and try again.', 'toast.max': 'Score too large to post.'
+  });
+  Object.assign(DICT.ja, {
+    'tab.top': '🏆 シーズン TOP 10',
+    'war.title': 'シーズン{n} 争奪戦 · {a}〜{b}',
+    'lb.seasonHead': 'シーズン{n} · {a}〜{b}',
+    'lb.me.best': '自己ベスト', 'lb.me.rank': '全体{n}位', 'lb.me.total': '累計', 'lb.me.plays': '{n}回',
+    'lb.me.none': '今シーズンの記録はまだありません', 'lb.me.login': 'ログインして記録を登録すると順位が見られます', 'lb.me.app': '📱 自分の記録・順位はアプリで',
+    'hall.title': '👑 シーズン1位（個人・勢力）', 'hall.first': 'シーズン{n}進行中 — {d} の終了後に最初の1位が記録されます',
+    'reg.left': '無料登録 残り{n}回（{m}回中）', 'reg.none': '無料3回を使い切りました · シーズンパス{p}で今シーズン無制限',
+    'reg.pass': '🎫 シーズンパス利用中 · {d}まで無制限', 'reg.buy': '🎫 シーズンパス {p}', 'reg.login': 'ログインすると無料で{n}回登録できます',
+    'reg.done.best': '今シーズンの自己ベスト！', 'reg.done.rank': '（自己ベスト 全体{n}位）',
+    'over.rank': '今シーズン全体{rank}位の記録です！',
+    'prof.name': 'ニックネーム（2〜8文字、ハングル・英字・数字）', 'prof.faction': '勢力 — いつでも変更できます', 'prof.saving': '保存中…',
+    'pass.restore': '購入を復元', 'pass.buying': '購入中…', 'pass.done': '🎫 パスを入手！ {d}まで無制限',
+    'pass.err.web': 'アプリでのみ購入できます。', 'pass.err.no-product': 'ストアの商品を読み込めませんでした。',
+    'pass.err.verify': '支払いは完了しましたが確認に時間がかかっています。少し後にプロフィール → 購入を復元を押してください。',
+    'pass.err.login': '先にログインしてください。', 'pass.err.error': '購入が完了しませんでした。',
+    'err.name-empty': 'ニックネームを入力してください。', 'err.name-space': 'スペースは使えません。',
+    'err.name-chars': 'ハングル・英字・数字のみ使えます。', 'err.name-jamo': '完成したハングル文字で入力してください。',
+    'err.name-short': '2文字以上にしてください。', 'err.name-long': '8文字までです。',
+    'err.name-admin': '運営と誤解される名前は使えません。', 'err.name-bad': '使えない言葉が含まれています。',
+    'err.name-taken': 'そのニックネームは使われています。',
+    'err.flag': '国旗を選んでください。', 'err.faction': '勢力を選んでください。', 'err.offline': '接続を確認してもう一度お試しください。',
+    'toast.denied': 'サーバーが受け付けませんでした。', 'toast.offline': '接続を確認してもう一度お試しください。', 'toast.max': 'スコアが大きすぎます。'
+  });
+
   const KEY = 'savetheocean_lang';
   const LANGS = ['ko', 'en', 'ja'];
   function detect() {

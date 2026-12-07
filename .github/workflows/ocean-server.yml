@@ -1,0 +1,35 @@
+# 오션럼블 서버 반영 — main 에 합쳐지면 Firestore 규칙(firestore.rules)과 서버 함수(ocean-app/functions)를 올린다
+#  · 필요: 시크릿 FIREBASE_SA (서비스 계정 JSON — 이미 있음. 'Firebase 규칙 관리자'·'Cloud Functions 관리자' 권한 필요)
+#  · 서버 함수는 Blaze(종량) 요금제에서만 올라감. 시크릿 RC_SECRET(RevenueCat 비밀 키)이 있으면 함께 넣음
+name: ocean-server
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules', 'firebase.json', 'ocean-app/functions/**', '.github/workflows/ocean-server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 열쇠 준비
+        env: { SA: "${{ secrets.FIREBASE_SA }}" }
+        run: |
+          [ -n "$SA" ] || { echo "::error::시크릿 FIREBASE_SA 가 없습니다"; exit 1; }
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Firestore 규칙 올리기
+        run: npx -y firebase-tools@14 deploy --only firestore:rules --project save-the-ocean-a96f1 --non-interactive
+      - name: 서버 함수 올리기 (Blaze 요금제 필요)
+        continue-on-error: true
+        env: { RC: "${{ secrets.RC_SECRET }}" }
+        run: |
+          cd ocean-app/functions && npm install --no-audit --no-fund && cd ../..
+          if [ -n "$RC" ]; then printf '%s' "$RC" | npx -y firebase-tools@14 functions:secrets:set RC_SECRET --data-file - --project save-the-ocean-a96f1 --non-interactive --force; fi
+          npx -y firebase-tools@14 deploy --only functions:ocean --project save-the-ocean-a96f1 --non-interactive --force \
+            || echo "::warning::서버 함수를 못 올렸습니다 — Firebase 를 Blaze 요금제로 바꾼 뒤 Actions → ocean-server → Run workflow 를 다시 누르세요"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

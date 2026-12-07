@@ -8,7 +8,8 @@
     { id: 2, key: 'storm', color: '#8E5CF6', rgb: [142, 92, 246], home: [0.50, 0.14], img: 'assets/faction_storm.png' },
     { id: 3, key: 'sun', color: '#FFC531', rgb: [255, 197, 49], home: [0.87, 0.80], img: 'assets/faction_sun.png' }
   ];
-  WAR.FLAGS = ['KR', 'JP', 'US', 'GB', 'CA', 'AU', 'DE', 'FR', 'IT', 'ES', 'BR', 'IN'];
+  // 국기 (세력과 따로 고름) — 앱은 vendor/flags/ 에 같은 목록을 넣는다 (ocean-app/scripts/vendor.mjs)
+  WAR.FLAGS = ['KR', 'JP', 'US', 'GB', 'CA', 'AU', 'DE', 'FR', 'IT', 'ES', 'BR', 'IN', 'CN', 'TW', 'HK', 'VN', 'TH', 'PH', 'ID', 'MY', 'SG', 'MX', 'AR', 'NL', 'SE', 'PL', 'TR', 'RU', 'UA', 'NZ'];
   WAR.byId = id => WAR.FACTIONS.find(f => f.id === Number(id)) || null;
   // 국기는 그림 파일로 표시 (PC 등 국기 이모지가 안 나오는 기기 대응)
   WAR.flagEmoji = cc => /^[A-Z]{2}$/.test(cc || '') ? '<img class="flag" alt="' + cc + '" src="' + (window.FLAG_BASE || 'https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/') + cc.toLowerCase() + '.svg">' : '';
@@ -215,7 +216,7 @@
     if (!el.clientWidth) return;   // 숨겨진 탭은 건너뜀
     const m = LB.warMonth(), sum = last ? last.reduce((a, t) => a + t.w, 0) : 0, mine = WAR.mine ? WAR.mine() : (LB.profile() || {}).faction;
     const title = el.querySelector('.war-title'), rows = el.querySelector('.war-rows'), cv = el.querySelector('.war-map'), note = el.querySelector('.war-note');
-    title.textContent = t('war.title', { ym: m.y + '.' + String(m.m).padStart(2, '0') });
+    title.textContent = t('war.title', { n: m.season.n, a: m.season.start, b: m.season.end });
     rows.innerHTML = WAR.FACTIONS.map(f => {
       const row = last ? last.find(x => x.f === f.id) || {} : {}, tt = row.total || 0, w = row.w || 0;
       return '<div class="war-row' + (mine === f.id ? ' mine' : '') + (WAR.armed === f.id ? ' armed' : '') + '" data-f="' + f.id + '" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><div class="wr-txt"><b style="color:' + f.color + '">' + t('f.' + f.key) + '</b><span class="pct">' + (sum ? Math.round(w / sum * 100) + '%' : '–') + '</span><span class="pts">' + (last ? I18N.num(tt) : '…') + '</span></div></div>';

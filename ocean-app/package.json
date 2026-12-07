@@ -1,0 +1,33 @@
+{
+  "name": "ocean-rumble-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ocean Rumble 앱 (Capacitor) — 게임은 저장소 맨 위 웹 파일을 그대로 씀",
+  "scripts": {
+    "sync-web": "node scripts/sync-web.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "bundle": "esbuild src/native.js --bundle --format=iife --outfile=www/vendor/native.js --minify --target=es2017",
+    "build": "npm run sync-web && npm run vendor && npm run bundle",
+    "sync": "npm run build && cap sync",
+    "assets": "capacitor-assets generate --iconBackgroundColor '#04101c' --splashBackgroundColor '#04101c' --iconBackgroundColorDark '#04101c' --splashBackgroundColorDark '#04101c'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0",
+    "@capacitor-firebase/authentication": "^8.0.0",
+    "@revenuecat/purchases-capacitor": "^13.0.0",
+    "firebase": "^12.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0",
+    "@fontsource/orbitron": "^5.0.0",
+    "@trapezedev/configure": "^7.0.0",
+    "esbuild": "^0.25.0",
+    "flag-icons": "^7.2.3"
+  }
+}

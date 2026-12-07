@@ -159,20 +159,29 @@
   // 한손 모드의 빈 칸에 내 세력 마크를 크게 보여 준다 (세력을 아직 안 골랐으면 원래 그림 그대로)
   function panelFaction() { renderSkill(); }
   panelFaction();
+  // 등록 현황 한 줄: 무료 n회 남음 / 시즌 이용권 사용 중 / 무료 다 씀
+  function statusText() {
+    const st = LB.status();
+    if (st.kind === 'pass') return t('reg.pass', { d: st.end });
+    if (st.kind === 'free') return t('reg.left', { n: st.left, m: st.total });
+    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩2,900' });
+    return t('reg.app');
+  }
   function renderReg() {
-    const p = LB.profile(), f = p && WAR.byId(p.faction), left = LB.freeLeft();
+    const p = LB.profile(), f = p && WAR.byId(p.faction);
     panelFaction();
     regRow.style.display = TEST ? 'none' : '';
-    profLine.innerHTML = p ? '<span class="pf-flag">' + WAR.flagEmoji(p.flag) + '</span><b class="pf-name">' + LB.escape(p.name) + '</b><span class="pf-fac" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><i>' + t('f.' + f.key) + '</i></span>' : '';
+    profLine.innerHTML = p && f ? '<span class="pf-flag">' + WAR.flagEmoji(p.flag) + '</span><b class="pf-name">' + LB.escape(p.name) + '</b><span class="pf-fac" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><i>' + t('f.' + f.key) + '</i></span>' : '';
     document.getElementById('recordBox').classList.toggle('has-prof', !!p);
     profEdit.style.display = p ? '' : 'none';
     const done = lastFinal.done, zero = lastFinal.score <= 0;
     regBtn.style.display = done || TEST ? 'none' : '';
-    if (!(window.AUTH && AUTH.required())) { regBtn.style.display = 'none'; profEdit.style.display = 'none'; regNote.textContent = t('reg.app'); return; }   // 웹: 플레이와 순위 보기만 (기록 등록은 앱에서)
+    if (!LB.canPost()) { regBtn.style.display = 'none'; profEdit.style.display = 'none'; regNote.textContent = t('reg.app'); return; }   // 웹: 플레이와 순위 보기만 (기록 등록은 앱에서)
     if (loginRow && (done || !needLogin())) loginRow.style.display = 'none';
-    regBtn.disabled = zero || !LB.ready || left <= 0;
-    regBtn.textContent = left <= 0 ? t('reg.premium') : t('reg.btn');
-    regNote.textContent = !LB.ready ? t('reg.offline') : zero ? t('reg.zero') : left === Infinity ? t('reg.open') : left > 0 ? t('reg.left', { n: left }) : t('reg.none');
+    const st = LB.status();
+    regBtn.disabled = zero || !LB.ready || !!lastFinal.busy;
+    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩2,900' }) : t('reg.btn');
+    regNote.textContent = !LB.ready ? t('reg.offline') : zero ? t('reg.zero') : needLogin() ? t('reg.login', { n: LB.FREE }) : statusText();
   }
   async function showOver() {
     if (loginRow) loginRow.style.display = 'none';
@@ -185,11 +194,13 @@
     WAR.repaint();
     if (!LB.ready) { LB.renderList(top10El, null); return; }
     const cur = lastFinal;
-    const [rows, rank] = await Promise.all([LB.top(10), LB.rank(cur.score), WAR.refresh()]);
+    const [rows, rank, me] = await Promise.all([LB.top(10), LB.rank(cur.score), LB.me(), WAR.refresh()]);
     if (cur !== lastFinal) return;
-    LB.renderList(top10El, rows);
-    if (!cur.done) recordMsg.textContent = rank === null ? '' : rank >= 9999 ? t('over.rank.far') : t('over.rank', { rank });
+    LB.renderList(top10El, rows, me);
+    if (!cur.done) recordMsg.textContent = rank === null ? '' : t('over.rank', { rank: I18N.num(rank) });
   }
+  // 기록 올리기: 로그인 → 프로필(닉네임) → (무료 다 썼으면) 시즌 이용권 결제 → 등록
+  const SUBMIT_ERR = { cooldown: 'toast.tooFast', denied: 'toast.denied', offline: 'toast.offline', timeout: 'toast.offline', zero: 'reg.zero', max: 'toast.max' };
   async function doSubmit() {
     const cur = lastFinal; if (cur.done || cur.busy) return;
     cur.busy = true; regBtn.disabled = true; regBtn.textContent = t('submitting');
@@ -201,47 +212,88 @@
       cur.msg = t('reg.done', { f: t('f.' + f.key), n: I18N.num(cur.score) }) + (r.best ? ' ' + t('reg.done.best') : '');
       recordMsg.textContent = cur.msg; SFX.click && SFX.click();
       renderReg();
-      const [rows] = await Promise.all([LB.top(10), WAR.refresh()]);
-      LB.renderList(top10El, rows); loadTop3();
-    } else { renderReg(); showToast(r.reason === 'cooldown' || r.reason === 'permission-denied' ? t('toast.tooFast') : t('toast.submitFail')); }
+      const [rows, me] = await Promise.all([LB.top(10), LB.me(), WAR.refresh()]);
+      LB.renderList(top10El, rows, me); loadTop3();
+      if (me && me.rank) recordMsg.textContent = cur.msg + ' ' + t('reg.done.rank', { n: I18N.num(me.rank) });
+      return;
+    }
+    renderReg();
+    if (r.reason === 'login') { regBtn.click(); return; }
+    if (r.reason === 'no-profile') { openProfile(doSubmit); return; }
+    if (r.reason === 'limit') { buyPass(doSubmit); return; }
+    showToast(t(SUBMIT_ERR[r.reason] || 'toast.submitFail'));
+  }
+  // 시즌 이용권 결제 (앱: 스토어 결제 → 결제 확인 서버 → 이용권 생김)
+  async function buyPass(then) {
+    if (!window.PASS || !PASS.available()) { showToast(t('toast.webOnly')); return; }
+    regBtn.disabled = true; regBtn.textContent = t('pass.buying');
+    const r = await PASS.buy();
+    renderReg();
+    if (r.ok) { showToast(t('pass.done', { d: LB.seasonInfo().end })); if (then) then(); }
+    else if (r.reason !== 'cancelled') showToast(t('pass.err.' + (r.reason || 'error')) || t('toast.purchaseFail'));
   }
 
   // ───────────── 프로필 (아이디 · 국기 · 세력) ─────────────
   const profEl = document.getElementById('profile'), profName = document.getElementById('profName');
   const flagGrid = document.getElementById('flagGrid'), facGrid = document.getElementById('facGrid');
   let draft = null, afterProfile = null;
+  const profErr = document.getElementById('profErr'), profStat = document.getElementById('profStat'), restoreBtn = document.getElementById('passRestore');
+  function showNameErr(code) { profErr.textContent = code ? t('err.' + code) : ''; profErr.style.display = code ? '' : 'none'; profName.classList.toggle('bad', !!code); }
   function openProfile(then) {
     const p = LB.profile() || {}; afterProfile = then || null;
-    draft = { flag: p.flag || '', faction: p.faction || 0 };
+    draft = { flag: p.flag || '', faction: p.faction || myFac() || 0 };
     profName.value = p.name || '';
-    const locked = LB.factionLocked();
+    showNameErr('');
     flagGrid.innerHTML = WAR.FLAGS.map(c => '<button type="button" data-c="' + c + '"' + (c === draft.flag ? ' class="on"' : '') + '>' + WAR.flagEmoji(c) + '</button>').join('');
     facGrid.innerHTML = WAR.FACTIONS.map(f => '<button type="button" data-f="' + f.id + '"' + (f.id === draft.faction ? ' class="on"' : '') + '><img src="' + f.icon + '" alt=""><span style="color:' + f.color + '">' + t('f.' + f.key) + '</span></button>').join('');
-    facGrid.classList.toggle('locked', locked);
-    document.getElementById('facLab').textContent = locked ? t('prof.locked') : t('prof.faction');
-    delArmed = 0; delBtn.textContent = t('acct.delete'); delBtn.style.display = window.AUTH && AUTH.required() && AUTH.user() ? '' : 'none';
+    facGrid.classList.remove('locked');
+    document.getElementById('facLab').textContent = t('prof.faction');
+    const inApp = LB.canPost() && !!AUTH.user();
+    profStat.textContent = inApp ? statusText() : ''; profStat.style.display = inApp ? '' : 'none';
+    restoreBtn.style.display = inApp && window.PASS && PASS.available() && !LB.hasPass() ? '' : 'none';
+    delArmed = 0; delBtn.textContent = t('acct.delete'); delBtn.style.display = inApp ? '' : 'none';
     profEl.classList.add('show');
   }
   flagGrid.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; draft.flag = b.dataset.c; flagGrid.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); SFX.click && SFX.click(); });
-  facGrid.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || LB.factionLocked()) return; draft.faction = Number(b.dataset.f); facGrid.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); SFX.click && SFX.click(); });
+  facGrid.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; draft.faction = Number(b.dataset.f); facGrid.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); SFX.click && SFX.click(); });
+  // 닉네임: 치는 동안 바로 검사해서 알려 준다
+  profName.addEventListener('input', () => { const v = profName.value.trim(); showNameErr(v ? LB.checkName(v) : ''); });
   document.getElementById('profCancel').addEventListener('click', () => { profEl.classList.remove('show'); afterProfile = null; });
-  document.getElementById('profOk').addEventListener('click', () => {
+  const profOk = document.getElementById('profOk');
+  profOk.addEventListener('click', async () => {
     const name = profName.value.trim();
-    if (!name || !draft.flag || !draft.faction) { showToast(t('prof.need')); return; }
-    LB.saveProfile({ name, flag: draft.flag, faction: draft.faction });
-    profEl.classList.remove('show'); renderReg(); WAR.repaint(); if (state === 'over') renderFacSwitch();
+    if (!name) { showNameErr('name-empty'); return; }
+    const bad = LB.checkName(name); if (bad) { showNameErr(bad); return; }
+    if (!draft.flag) { showToast(t('err.flag')); return; }
+    if (!draft.faction) { showToast(t('err.faction')); return; }
+    profOk.disabled = true; profOk.textContent = t('prof.saving');
+    const r = await LB.saveProfile({ name, flag: draft.flag, faction: draft.faction });
+    profOk.disabled = false; profOk.textContent = t('prof.ok');
+    if (!r.ok) { if (/^name-/.test(r.reason)) showNameErr(r.reason); else showToast(t('err.' + r.reason)); return; }
+    setFac(draft.faction);
+    profEl.classList.remove('show'); renderReg(); WAR.repaint(); loadTop3(); if (state === 'over') renderFacSwitch();
     const next = afterProfile; afterProfile = null; if (next) next();
+  });
+  restoreBtn.addEventListener('click', async () => {
+    restoreBtn.disabled = true; const r = await PASS.restore(); restoreBtn.disabled = false;
+    showToast(r.ok && r.found ? t('toast.restored') : r.ok ? t('toast.restoreNone') : t('toast.purchaseFail'));
+    profStat.textContent = statusText(); restoreBtn.style.display = LB.hasPass() ? 'none' : ''; renderReg();
   });
   // 앱에서는 기록을 올리기 전에 스토어 계정 로그인이 필요하다 (웹은 window.AUTH 가 없어 그대로 진행)
   const loginRow = document.getElementById('loginRow'), loginBtn = document.getElementById('loginBtn');
   const needLogin = () => !!(window.AUTH && AUTH.required() && !AUTH.user());
-  function afterLogin() { loginRow.style.display = 'none'; LB.bindUser(); renderReg(); if (LB.profile()) doSubmit(); else openProfile(doSubmit); }
+  async function afterLogin() {
+    loginRow.style.display = 'none'; regNote.textContent = t('loading');
+    await LB.loadAccount(); renderReg(); loadTop3();
+    const p = LB.profile(); if (p && p.server) doSubmit(); else openProfile(doSubmit);
+  }
   regBtn.addEventListener('click', () => {
     if (needLogin()) {
       loginBtn.textContent = t('over.login.' + AUTH.provider()); loginBtn.className = 'btn login ' + AUTH.provider();
       loginRow.style.display = ''; regBtn.style.display = 'none'; return;
     }
-    if (LB.profile()) doSubmit(); else openProfile(doSubmit);
+    const p = LB.profile();
+    if (p && p.server) doSubmit(); else openProfile(doSubmit);
   });
   loginBtn.addEventListener('click', async () => {
     loginBtn.disabled = true;
@@ -254,7 +306,7 @@
   delBtn.addEventListener('click', async () => {
     if (Date.now() - delArmed > 5000) { delArmed = Date.now(); delBtn.textContent = t('acct.delete.confirm'); return; }
     delBtn.disabled = true; const r = await AUTH.deleteAccount(); delBtn.disabled = false; delArmed = 0;
-    if (r.ok) { LB.clearLocal(); profEl.classList.remove('show'); renderReg(); if (state === 'over') renderFacSwitch(); showToast(t('acct.deleted')); }
+    if (r.ok) { LB.clearLocal(); loadTop3(); profEl.classList.remove('show'); renderReg(); if (state === 'over') renderFacSwitch(); showToast(t('acct.deleted')); }
     else { delBtn.textContent = t('acct.delete'); showToast(t('acct.delete.fail')); }
   });
   // 탭 (점령전 / TOP 10) — 시작 화면과 게임 오버 화면이 같은 탭을 본다
@@ -1484,7 +1536,9 @@
   function renderBest() { const best = LB.localBest(); bestLine.textContent = best ? t('best', { n: I18N.num(best) }) : ''; }
   renderBest();
   const top3El = document.getElementById('top3');
-  async function loadTop3() { LB.renderList(top3El, await LB.top(10)); }
+  async function loadTop3() { const [rows, me] = await Promise.all([LB.top(10), LB.me()]); LB.renderList(top3El, rows, me); }
+  // 앱: 이전 로그인이 있으면 계정 상태(닉네임·무료 횟수·이용권·내 기록)를 불러온다
+  if (LB.canPost()) AUTH.ready.then(u => { if (u) LB.loadAccount().then(() => { loadTop3(); if (state === 'over') renderReg(); }); });
   WAR.mount(document.getElementById('warStart')); WAR.mount(document.getElementById('warOver')); WAR.refresh();
   loadTop3();
   document.querySelectorAll('.hall-pane').forEach(el => LB.renderSeasons(el));
