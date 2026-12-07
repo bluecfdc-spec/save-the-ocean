@@ -78,7 +78,9 @@
   #ctlHand { right: 8px; display: none; }
   #ctlHand.show { display: flex; }
   /* 좌수/우수: 손·레버 메달 그림 (assets/ui) */
-  #ctlHand { width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: url(assets/ui/hand_right.webp) center / contain no-repeat; font-size: 0; color: transparent; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+  /* 레이더(빨간 틀) 바로 오른쪽, 레이더 높이에 맞춰 크게 + 금빛 테두리 빛으로 잘 보이게 */
+  #ctlHand { right: auto; left: calc(var(--radar-r, 74%) + 4px); bottom: calc(var(--radar-b, 12px) + (var(--radar-h, 64px) - var(--hand-s)) / 2); --hand-s: clamp(54px, calc(var(--radar-h, 64px) * 1.05), 84px); width: var(--hand-s); height: var(--hand-s); padding: 0; border: 0; border-radius: 50%; background: url(assets/ui/hand_right.webp) center / contain no-repeat; font-size: 0; color: transparent; filter: brightness(1.18) saturate(1.15) drop-shadow(0 0 2px #fff6c8) drop-shadow(0 0 7px #ffc94a) drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
+  #ctlHand:active { transform: scale(.92); }
   #ctlHand.left { background-image: url(assets/ui/hand_left.webp); }
 
   /* ---------- Overlays ---------- */
@@ -523,6 +525,6 @@
     document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   })();
 </script>
-<script src="game.js?v=20261207a"></script>
+<script src="game.js?v=20261207b"></script>
 </body>
 </html>

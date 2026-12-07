@@ -114,6 +114,11 @@
     radar.x = Math.round((W - radar.w) / 2); radar.y = Math.round(H - radar.h - H * 0.02);
     const s = radar.w / 440;
     radar.ix = radar.x + 31 * s; radar.iy = radar.y + 29 * s; radar.iw = 378 * s; radar.ih = 120 * s;
+    // 좌수/우수 버튼을 레이더 바로 오른쪽에 붙이기 위한 위치 (화면 px)
+    const rs = document.documentElement.style;
+    rs.setProperty('--radar-r', Math.round((radar.x + radar.w) * k) + 'px');
+    rs.setProperty('--radar-b', Math.round((viewH - offY - radar.y - radar.h) * k) + 'px');
+    rs.setProperty('--radar-h', Math.round(radar.h * k) + 'px');
     if (ship) ship.y = surfaceY;
   }
   window.addEventListener('resize', resize);
