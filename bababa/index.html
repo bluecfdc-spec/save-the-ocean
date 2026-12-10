@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>어디한번 봐바바</title>
+<meta name="description" content="스트레스 받는 날, 50번만 두드려 보세요.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8f86c4">
+<meta property="og:type" content="website">
+<meta property="og:title" content="어디한번 봐바바">
+<meta property="og:description" content="스트레스 받는 날, 50번만 두드려 보세요.">
+<meta property="og:image" content="https://bluecfdc-spec.github.io/save-the-ocean/bababa/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://bluecfdc-spec.github.io/save-the-ocean/bababa/">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#6f68a8;overscroll-behavior:none}
+body{position:fixed;inset:0;font-family:"Arial Black","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#backdrop{position:absolute;inset:-6%;background:url(ui/bg_top.webp) center/cover;filter:blur(22px) brightness(.8)}
+#stage{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);overflow:hidden;
+  display:flex;flex-direction:column;background:#a9a0d6;touch-action:none;cursor:pointer}
+.slice{position:relative;flex:none;width:100%}
+.slice>img.bg{display:block;width:100%;height:100%;pointer-events:none}
+#sTop{aspect-ratio:941/1010}
+#sFloor{flex:1 1 0;min-height:0;margin:-1px 0}
+#sFloor>img.bg{position:absolute;inset:0;object-fit:fill}
+#sBar{aspect-ratio:941/272;z-index:6;cursor:default}
+img{-webkit-user-drag:none;user-select:none}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;touch-action:none}
+
+/* 동적 HIT 숫자 */
+#hit{position:absolute;left:47.6%;top:36.0%;width:21.4%;height:8%;display:flex;align-items:center;justify-content:center;
+  font-size:calc(var(--u)*8.2);font-weight:900;font-style:italic;letter-spacing:.02em;line-height:1;color:#ffd61f;
+  -webkit-text-stroke:calc(var(--u)*1.1) #2a1238;paint-order:stroke fill;
+  text-shadow:0 calc(var(--u)*.5) 0 #2a1238;pointer-events:none;font-variant-numeric:tabular-nums}
+#hit.bump{animation:bump .14s ease-out}
+@keyframes bump{0%{transform:scale(1.28)}100%{transform:scale(1)}}
+
+/* 상단 버튼 (배경 그림 위 투명 터치 영역) */
+.tbtn{position:absolute;top:1.2%;height:7.6%;width:9.2%;border-radius:22%;z-index:8}
+#btnSound{left:79.2%}
+#btnReset{left:89.6%}
+.tbtn:active{background:rgba(255,255,255,.28)}
+#btnSound.off::after{content:"";position:absolute;left:8%;top:44%;width:84%;height:12%;background:#ff3b52;
+  border:calc(var(--u)*.35) solid #fff;border-radius:99px;transform:rotate(-42deg)}
+
+/* 캐릭터 */
+#charBox{position:absolute;z-index:3;pointer-events:none;will-change:transform}
+#charBox img{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#charBox img.on{opacity:1}
+#shadow{position:absolute;z-index:2;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(40,25,80,.42),rgba(40,25,80,0))}
+
+/* 무기 아이콘 */
+.wbtn{position:absolute;top:17.2%;height:63.5%;width:17.4%;border-radius:16%}
+.wbtn.sel{box-shadow:0 0 0 calc(var(--u)*.9) #fff,0 0 0 calc(var(--u)*1.7) #ff8a00,0 0 calc(var(--u)*4) calc(var(--u)*1.6) rgba(255,200,0,.9);
+  animation:selpulse .9s ease-in-out infinite alternate}
+@keyframes selpulse{from{transform:scale(1)}to{transform:scale(1.045)}}
+.wbtn.sel::after{content:"";position:absolute;left:50%;top:-16%;width:0;height:0;transform:translateX(-50%);
+  border:calc(var(--u)*1.9) solid transparent;border-top-color:#ff8a00;border-bottom:0;
+  filter:drop-shadow(0 calc(var(--u)*.35) 0 #fff)}
+
+/* 타격 효과 */
+#fxLayer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.fx{position:absolute;background-repeat:no-repeat;background-size:auto 100%;will-change:transform;pointer-events:none}
+#flash{position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
+
+/* KO */
+#ko{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding-top:calc(var(--u)*52);background:radial-gradient(ellipse at 50% 40%,rgba(30,10,60,.05),rgba(30,10,60,.5));pointer-events:none}
+#ko.show{display:flex}
+#koText{font-size:calc(var(--u)*27);font-weight:900;font-style:italic;color:#ffd61f;line-height:1;
+  -webkit-text-stroke:calc(var(--u)*2.6) #2a1238;paint-order:stroke fill;
+  text-shadow:0 calc(var(--u)*1.2) 0 #e8324a,0 calc(var(--u)*2.2) 0 #2a1238;
+  animation:koIn .55s cubic-bezier(.2,1.6,.4,1) both}
+#koSub{margin-top:calc(var(--u)*2);font-size:calc(var(--u)*6);font-weight:900;color:#fff;
+  -webkit-text-stroke:calc(var(--u)*1.2) #2a1238;paint-order:stroke fill;animation:koIn .5s .25s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes koIn{0%{transform:scale(3.2) rotate(-14deg);opacity:0}100%{transform:scale(1) rotate(-5deg);opacity:1}}
+#btnRetry{margin-top:calc(var(--u)*5);padding:calc(var(--u)*3.4) calc(var(--u)*9);font-size:calc(var(--u)*7);font-weight:900;color:#fff;
+  background:linear-gradient(#ff6b7d,#e8324a);border:calc(var(--u)*.9) solid #fff;border-radius:999px;
+  box-shadow:0 calc(var(--u)*1.2) 0 #8f1830,0 calc(var(--u)*2.4) calc(var(--u)*4) rgba(0,0,0,.35);
+  text-shadow:0 calc(var(--u)*.4) 0 #8f1830;pointer-events:auto;visibility:hidden}
+#btnRetry.show{visibility:visible;animation:retryIn .4s cubic-bezier(.2,1.6,.4,1) both, selpulse .7s .4s ease-in-out infinite alternate}
+#btnRetry:active{filter:brightness(.9)}
+@keyframes retryIn{from{transform:translateY(40%) scale(.6);opacity:0}to{transform:none;opacity:1}}
+
+#loading{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:#8f86c4;color:#fff;font-size:18px;font-weight:900;letter-spacing:.05em}
+#haptic{position:absolute;left:-9999px;top:0;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="backdrop"></div>
+<div id="stage">
+  <div class="slice" id="sTop">
+    <img class="bg" src="ui/bg_top.webp" alt="">
+    <div id="hit">000</div>
+    <button class="tbtn" id="btnSound" aria-label="소리 켜기/끄기"></button>
+    <button class="tbtn" id="btnReset" aria-label="처음부터 다시"></button>
+  </div>
+  <div class="slice" id="sFloor"><img class="bg" src="ui/bg_floor.webp" alt=""></div>
+  <div class="slice" id="sBar">
+    <img class="bg" src="ui/bg_bar.webp" alt="">
+    <button class="wbtn" data-w="fist"  style="left:4.0%"  aria-label="주먹"></button>
+    <button class="wbtn" data-w="bat"   style="left:22.7%" aria-label="방망이"></button>
+    <button class="wbtn" data-w="knife" style="left:41.3%" aria-label="장난감 칼"></button>
+    <button class="wbtn" data-w="gun"   style="left:60.0%" aria-label="장난감 총"></button>
+    <button class="wbtn" data-w="bomb"  style="left:78.6%" aria-label="만화 폭탄"></button>
+  </div>
+  <div id="shadow"></div>
+  <div id="charBox">
+    <img src="characters/character_stage_00.webp" alt="" class="on">
+    <img src="characters/character_stage_01.webp" alt="">
+    <img src="characters/character_stage_02.webp" alt="">
+    <img src="characters/character_stage_03.webp" alt="">
+    <img src="characters/character_stage_04.webp" alt="">
+    <img src="characters/character_stage_05.webp" alt="">
+  </div>
+  <div id="flash"></div>
+  <div id="fxLayer"></div>
+  <div id="ko">
+    <div id="koText">K.O.!</div>
+    <div id="koSub">50 HIT 달성!</div>
+    <button id="btnRetry">다시하기</button>
+  </div>
+  <div id="loading">LOADING…</div>
+</div>
+<label id="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<script>
+(function(){
+'use strict';
+var MAX_HITS=50, STEP=10;
+var WEAPONS={
+  fist :{frames:5, size:52, dur:[45,60,60,70,90],   vib:[28]},
+  bat  :{frames:5, size:56, dur:[50,55,65,75,95],   vib:[45]},
+  knife:{frames:5, size:54, dur:[45,50,60,70,90],   vib:[12,22,14]},
+  gun  :{frames:5, size:52, dur:[40,45,55,75,100],  vib:[8,16,32]},
+  bomb :{frames:6, size:70, dur:[60,70,70,85,95,120],vib:[70,30,120]}
+};
+var SHADOW_W=[.42,.36,.42,.5,.62,.95];   // 단계별 바닥 그림자 폭 (캐릭터 박스 대비)
+
+var $=function(id){return document.getElementById(id)};
+var stage=$('stage'), hitEl=$('hit'), charBox=$('charBox'), shadow=$('shadow'), fxLayer=$('fxLayer'),
+    flash=$('flash'), ko=$('ko'), btnRetry=$('btnRetry'), btnSound=$('btnSound'), sBar=$('sBar');
+var charImgs=[].slice.call(charBox.querySelectorAll('img'));
+var wbtns=[].slice.call(document.querySelectorAll('.wbtn'));
+
+var S={hits:0, weapon:'fist', over:false, ready:false, gen:0, muted:false};
+try{S.muted=localStorage.getItem('bababa_muted')==='1'}catch(e){}
+var L={W:0,H:0,u:0};
+
+/* ---------- 레이아웃: 어떤 비율에서도 화면을 꽉 채움 ---------- */
+function layout(){
+  var vw=window.innerWidth, vh=window.innerHeight;
+  var W=Math.min(vw, Math.round(vh*0.62));      // 세로형 유지 (PC·태블릿은 가운데 정렬, 양옆은 배경으로 채움)
+  var H=vh;
+  stage.style.width=W+'px';
+  var u=W/100; stage.style.setProperty('--u',u+'px');
+  var barH=W*272/941;
+  var feetY=H-barH-W*0.025;                     // 발 기준선 (모든 단계 공통)
+  var topLimit=W*0.495;                          // HIT 바 아래
+  var stand=Math.max(W*0.5, Math.min(feetY-topLimit, W*1.2));  // 서 있는 키
+  var boxH=stand*1600/1400, boxW=boxH*0.75;     // 6단계 모두 같은 표시 박스 (1200x1600, 바닥선 y=1500)
+  charBox.style.width=boxW+'px'; charBox.style.height=boxH+'px';
+  charBox.style.left=(W-boxW)/2+'px'; charBox.style.top=(feetY-boxH*1500/1600)+'px';
+  L.W=W;L.H=H;L.u=u;L.boxW=boxW;L.boxH=boxH;L.feetY=feetY;L.barH=barH;L.left=(vw-W)/2;
+  placeShadow();
+}
+function placeShadow(){
+  var st=stageOf(S.hits), w=L.boxW*SHADOW_W[st], h=L.u*5;
+  shadow.style.width=w+'px';shadow.style.height=h+'px';
+  shadow.style.left=(L.W-w)/2+'px';shadow.style.top=(L.feetY-h*0.55)+'px';
+}
+window.addEventListener('resize',layout);
+window.addEventListener('orientationchange',function(){setTimeout(layout,250)});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',layout);
+
+/* ---------- 소리 (Web Audio, 외부 음원 없음) ---------- */
+var AC=null, master=null, noiseBuf=null, silentEl=null;
+function initAudio(){
+  if(AC)return;
+  var C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+  try{
+    AC=new C();
+    var comp=AC.createDynamicsCompressor();
+    comp.threshold.value=-14;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.12;
+    master=AC.createGain(); master.gain.value=S.muted?0:.9;
+    master.connect(comp); comp.connect(AC.destination);
+    var n=AC.sampleRate, b=AC.createBuffer(1,n,n), d=b.getChannelData(0);
+    for(var i=0;i<n;i++)d[i]=Math.random()*2-1;
+    noiseBuf=b;
+  }catch(e){AC=null}
+}
+/* 아이폰 무음 스위치가 켜져 있어도 효과음이 나게 하는 무음 트랙 */
+function silentTrack(on){
+  try{
+    if(!silentEl){
+      var sr=8000,len=sr/2,buf=new ArrayBuffer(44+len),v=new DataView(buf);
+      var w=function(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+      w(0,'RIFF');v.setUint32(4,36+len,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+      v.setUint32(24,sr,true);v.setUint32(28,sr,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,len,true);
+      for(var i=0;i<len;i++)v.setUint8(44+i,128);
+      silentEl=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));
+      silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=0.01;
+    }
+    if(on){var p=silentEl.play();if(p&&p.catch)p.catch(function(){})}else silentEl.pause();
+  }catch(e){}
+}
+function wake(){
+  initAudio();
+  if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}
+  if(!S.muted&&silentEl===null)silentTrack(true);
+  else if(!S.muted&&silentEl&&silentEl.paused)silentTrack(true);
+}
+function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+function tone(type,f0,f1,t,dur,peak,opt){
+  var o=AC.createOscillator(),g=AC.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);
+  if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+((opt&&opt.slide)||dur));
+  env(g,t,(opt&&opt.a)||.004,peak,dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);return o;
+}
+function noise(ftype,f0,f1,q,t,dur,peak,a){
+  var s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  s.buffer=noiseBuf;s.loop=true;f.type=ftype;f.Q.value=q;
+  f.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  env(g,t,a||.002,peak,dur);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+dur+.05);
+}
+var SFX={
+  fist:function(t,p){            // 퍽! 묵직한 살 소리 + 만화 뿅
+    tone('sine',175*p,52,t,.16,.95,{slide:.1});
+    noise('bandpass',1150*p,700,.8,t,.07,.55);
+    tone('square',520*p,880*p,t+.012,.05,.07,{slide:.04});
+  },
+  bat:function(t,p){             // 깡! 나무 방망이 + 스프링 보잉
+    noise('highpass',2400,2400,.7,t,.03,.6);
+    tone('triangle',430*p,250*p,t,.12,.85,{slide:.05});
+    tone('sine',1010*p,960*p,t,.07,.28);
+    var o=tone('sawtooth',150*p,330*p,t+.03,.2,.11,{slide:.16,a:.01});
+    var l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=31;lg.gain.value=45;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+.3);
+  },
+  knife:function(t,p){           // 슉— 챙! 장난감 칼
+    noise('bandpass',900,6500*p,2.2,t,.11,.6,.03);
+    tone('sine',3100*p,3050*p,t+.05,.32,.17);
+    tone('sine',4650*p,4600*p,t+.05,.24,.1);
+    tone('triangle',7200*p,7100*p,t+.05,.12,.05);
+  },
+  gun:function(t,p){             // 빵! 장난감 총 + 피융
+    noise('lowpass',7000,500,.7,t,.11,1);
+    tone('square',260*p,58,t,.09,.5,{slide:.07});
+    tone('sine',1900*p,480*p,t+.035,.17,.16,{slide:.16,a:.008});
+  },
+  bomb:function(t,p){            // 콰쾅! 만화 폭탄
+    noise('lowpass',1100,70,.6,t,.65,1.2);
+    tone('sine',115*p,27,t,.55,1.1,{slide:.42});
+    tone('triangle',64*p,36,t+.02,.4,.5);
+    for(var i=0;i<5;i++)noise('bandpass',1800+Math.random()*2500,900,3,t+.12+Math.random()*.4,.03,.22);
+  },
+  stage:function(t){             // 단계가 바뀔 때 "끄억" 소리
+    tone('sine',520,980,t,.09,.22,{slide:.08,a:.01});
+    tone('sine',980,260,t+.09,.2,.22,{slide:.18,a:.005});
+  },
+  select:function(t){ tone('triangle',660,990,t,.07,.2,{slide:.05}); },
+  reset:function(t){ tone('triangle',880,440,t,.1,.2,{slide:.09}); tone('triangle',660,1320,t+.09,.12,.2,{slide:.1}); },
+  ko:function(t){                // 넉다운: 휘이익~ 쿵! 짹짹짹… 짜잔
+    var o=tone('sine',1500,240,t,.75,.3,{slide:.72,a:.02});
+    var l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=9;lg.gain.value=40;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+.8);
+    noise('lowpass',900,60,.6,t+.74,.5,1.2);
+    tone('sine',120,30,t+.74,.5,1.1,{slide:.38});
+    tone('sawtooth',170,90,t+.9,.3,.14,{slide:.25,a:.01});
+    for(var i=0;i<6;i++)tone('sine',i%2?2500:3100,i%2?3100:2500,t+1.2+i*.11,.07,.11,{slide:.06,a:.008});
+    var ch=[523.25,659.25,783.99];
+    for(var j=0;j<3;j++){tone('triangle',ch[j],ch[j],t+2.0,.16,.2);tone('triangle',ch[j]*2,ch[j]*2,t+2.2,.6,.2);}
+    tone('square',1046.5,1046.5,t+2.2,.5,.05);
+  }
+};
+function play(name){
+  if(S.muted||!AC||AC.state!=='running')return;
+  try{SFX[name](AC.currentTime+.001, .93+Math.random()*.14)}catch(e){}
+}
+
+/* ---------- 진동 ---------- */
+var hapticLabel=$('haptic');
+function buzz(pattern){
+  try{
+    if(navigator.vibrate){navigator.vibrate(pattern);return}
+    hapticLabel.click();          // iOS Safari: 지원 기기에서만 짧은 햅틱 (미지원이면 아무 일 없음)
+  }catch(e){}
+}
+
+/* ---------- 게임 ---------- */
+function stageOf(h){return Math.min(5,Math.floor(h/STEP))}
+function pad(n){return ('00'+n).slice(-3)}
+function showStage(st){
+  for(var i=0;i<charImgs.length;i++)charImgs[i].classList.toggle('on',i===st);
+  placeShadow();
+}
+function renderHits(){hitEl.textContent=pad(S.hits)}
+function selectWeapon(w,silent){
+  S.weapon=w;
+  wbtns.forEach(function(b){b.classList.toggle('sel',b.dataset.w===w)});
+  if(!silent){play('select');buzz(10)}
+}
+function anim(el,frames,opt){if(el.animate){try{return el.animate(frames,opt)}catch(e){}}return null}
+
+function spawnFx(x,y,w){
+  var cfg=WEAPONS[w], size=cfg.size*L.u, el=document.createElement('div'), gen=S.gen;
+  el.className='fx';
+  el.style.width=el.style.height=size+'px';
+  el.style.left=(x-size/2)+'px';el.style.top=(y-size/2)+'px';
+  el.style.backgroundImage='url(effects/'+w+'.webp)';
+  var flip=x>L.W/2?-1:1, rot=(Math.random()*24-12);
+  el.style.transform='scaleX('+flip+') rotate('+rot+'deg)';
+  fxLayer.appendChild(el);
+  var i=0;
+  (function step(){
+    if(gen!==S.gen||!el.parentNode){if(el.parentNode)el.parentNode.removeChild(el);return}
+    if(i>=cfg.frames){el.parentNode.removeChild(el);return}
+    el.style.backgroundPosition=(-i*size)+'px 0';
+    setTimeout(step,cfg.dur[i++]);
+  })();
+}
+function react(x,w,stageChanged){
+  var dir=x>L.W/2?-1:1, big=w==='bomb'?1.8:(w==='bat'||w==='gun'?1.25:1), u=L.u;
+  anim(charBox,[
+    {transform:'translate(0,0) rotate(0) scale(1,1)'},
+    {transform:'translate('+(dir*2.6*big*u)+'px,'+(-.6*u)+'px) rotate('+(dir*3.2*big)+'deg) scale(1.03,.96)',offset:.22},
+    {transform:'translate('+(-dir*1.3*big*u)+'px,0) rotate('+(-dir*1.5*big)+'deg) scale(.985,1.02)',offset:.55},
+    {transform:'translate(0,0) rotate(0) scale(1,1)'}
+  ],{duration:stageChanged?260:170,easing:'ease-out'});
+  if(stageChanged)anim(charBox.querySelector('img.on'),[{transform:'scale(1.12)',offset:0},{transform:'scale(1)'}],{duration:220,easing:'cubic-bezier(.2,1.6,.4,1)'});
+  if(w==='bomb'||stageChanged){
+    anim(stage,[{transform:'translateX(-50%) translate(0,0)'},{transform:'translateX(-50%) translate('+(u*1.4)+'px,'+(-u)+'px)'},
+      {transform:'translateX(-50%) translate('+(-u*1.2)+'px,'+(u*.8)+'px)'},{transform:'translateX(-50%) translate(0,0)'}],{duration:180});
+    anim(flash,[{opacity:.55},{opacity:0}],{duration:160,easing:'ease-out'});
+  }
+}
+function doHit(x,y){
+  if(!S.ready||S.over)return;
+  var before=stageOf(S.hits);
+  S.hits++;
+  var st=stageOf(S.hits), changed=st!==before, w=S.weapon;
+  renderHits();
+  hitEl.classList.remove('bump');void hitEl.offsetWidth;hitEl.classList.add('bump');
+  if(changed)showStage(st);
+  spawnFx(x,y,w); react(x,w,changed);
+  play(w);
+  if(S.hits>=MAX_HITS){knockout();return}
+  if(changed)play('stage');
+  buzz(changed?WEAPONS[w].vib.concat([40,60]):WEAPONS[w].vib);
+}
+function knockout(){
+  S.over=true; var gen=S.gen;
+  play('ko'); buzz([140,60,140,60,320]);
+  setTimeout(function(){if(gen!==S.gen)return;ko.classList.add('show')},380);
+  setTimeout(function(){if(gen!==S.gen)return;btnRetry.classList.add('show');S.retryAt=Date.now()+450},1300);
+}
+function resetGame(silent){
+  S.gen++;                                  // 진행 중이던 효과·타이머 전부 무효화
+  S.hits=0;S.over=false;
+  fxLayer.innerHTML='';
+  ko.classList.remove('show');btnRetry.classList.remove('show');
+  if(charBox.getAnimations)charBox.getAnimations({subtree:true}).forEach(function(a){a.cancel()});
+  if(stage.getAnimations)stage.getAnimations().forEach(function(a){a.cancel()});
+  try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}
+  renderHits();showStage(0);selectWeapon('fist',true);
+  if(!silent)play('reset');
+}
+function setMuted(m){
+  S.muted=m; btnSound.classList.toggle('off',m);
+  try{localStorage.setItem('bababa_muted',m?'1':'0')}catch(e){}
+  if(master)master.gain.value=m?0:.9;
+  if(m)silentTrack(false);
+}
+
+/* ---------- 입력 ---------- */
+function onDown(e){
+  wake();
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  var r=stage.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(y<L.W*0.30||y>L.H-L.barH)return;       // 제목·무기 바 영역은 타격으로 세지 않음
+  e.preventDefault();
+  doHit(x,y);
+}
+function bindBtn(el,fn){
+  el.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();wake();fn(e)});
+}
+stage.addEventListener('pointerdown',onDown);
+sBar.addEventListener('pointerdown',function(e){e.stopPropagation();wake()});
+wbtns.forEach(function(b){bindBtn(b,function(){if(!S.over)selectWeapon(b.dataset.w)})});
+bindBtn(btnSound,function(){setMuted(!S.muted);if(!S.muted){wake();play('select')}});
+bindBtn(btnReset,function(){resetGame()});
+ko.addEventListener('pointerdown',function(e){e.stopPropagation()});
+bindBtn(btnRetry,function(){if(Date.now()<(S.retryAt||0))return;resetGame()});   // 연타하다 실수로 눌리지 않게 잠깐 대기
+['contextmenu','gesturestart','dblclick','selectstart','dragstart'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()})});
+document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){if(silentEl)silentEl.pause();if(AC&&AC.state==='running'){try{AC.suspend()}catch(e){}}}
+});
+
+/* ---------- 시작: 접속 즉시 플레이 ---------- */
+function preload(list,done){
+  var left=list.length;if(!left)return done();
+  list.forEach(function(src){var im=new Image();im.onload=im.onerror=function(){if(--left===0)done()};im.src=src});
+}
+layout(); setMuted(S.muted); selectWeapon('fist',true); renderHits();
+var assets=['ui/bg_top.webp','ui/bg_floor.webp','ui/bg_bar.webp'];
+for(var i=0;i<6;i++)assets.push('characters/character_stage_0'+i+'.webp');
+Object.keys(WEAPONS).forEach(function(w){assets.push('effects/'+w+'.webp')});
+preload(assets,function(){S.ready=true;layout();var l=$('loading');if(l)l.parentNode.removeChild(l)});
+
+window.__bababa={S:S,doHit:doHit,resetGame:resetGame,L:L};
+})();
+</script>
+</body>
+</html>
