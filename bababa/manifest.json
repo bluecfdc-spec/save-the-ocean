@@ -1,0 +1,5 @@
+{"title":"어디한번 봐바바","maxHits":50,"stageStep":10,
+ "characters":["characters/character_stage_00.webp","characters/character_stage_01.webp","characters/character_stage_02.webp","characters/character_stage_03.webp","characters/character_stage_04.webp","characters/character_stage_05.webp"],
+ "characterCanvas":{"width":1200,"height":1600,"baselineY":1500},
+ "effects":{"fist":{"sheet":"effects/fist.webp","frames":5},"bat":{"sheet":"effects/bat.webp","frames":5},"knife":{"sheet":"effects/knife.webp","frames":5},"gun":{"sheet":"effects/gun.webp","frames":5},"bomb":{"sheet":"effects/bomb.webp","frames":6}},
+ "ui":["ui/bg_top.webp","ui/bg_floor.webp","ui/bg_bar.webp"]}
