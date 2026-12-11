@@ -1076,7 +1076,7 @@
       ctx.save(); ctx.globalAlpha = oal; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-12, BY + S * 4.2, W + 24, S * 1.5);
       text('빈칸을 눌러 탱크 출격!', W / 2, BY + S * 4.95, Math.round(Math.min(S * 0.78, W / 13)), '#ffe066'); ctx.restore(); }
     // 배너
-    if (G.banner) { var ba = t - G.banner.at; if (ba > 1800) G.banner = null; else { ctx.save(); ctx.globalAlpha = Math.min(1, ba / 120) * Math.min(1, (1800 - ba) / 300); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-12, BY + S * 3.4, W + 24, S * 1.3); text(G.banner.t, W / 2, BY + S * 4.05, Math.round(S * 0.62), G.banner.col); ctx.restore(); } }
+    if (G.banner) { var ba = t - G.banner.at; if (ba > 1800) G.banner = null; else { ctx.save(); ctx.globalAlpha = Math.min(1, ba / 120) * Math.min(1, (1800 - ba) / 300); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-12, BY + S * 3.4, W + 24, S * 1.3); text(G.banner.t, W / 2, BY + S * 4.05, fitFs(G.banner.t, Math.round(S * 0.62), W - 24), G.banner.col); ctx.restore(); } }
     ctx.restore();
   }
   // =================== 튜토리얼 ===================
