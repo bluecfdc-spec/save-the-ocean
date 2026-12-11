@@ -101,7 +101,7 @@
   function openingEnd(t) {                                    // 첫 발사 = 게임 시작
     G.opening = null; G.t0 = t; G.spawnAt = t + 4200;
     G.en.forEach(function (e) { delete e.enterTo; e.queued = false; if (e.parked) e.reloadAt = t + RELOAD; });
-    var g0 = G; setTimeout(function () { if (G === g0 && !G.over) banner('줄을 깨면 미사일 발사!', '#ffe066'); }, 1900);
+    var g0 = G; setTimeout(function () { if (G === g0 && !G.over) banner('6초 안에 또 격파하면 콤보 누적!', '#ffe066'); }, 1900);
     if (rotN < 3) setTimeout(function () { if (G === g0 && !G.over) banner('블록을 톡 누르면 돌아가요', '#bfe9ff'); }, 4200);   // 아직 안 돌려 본 사람에게만
   }
   function banner(t, col) { G.banner = { t: t, col: col || '#fff', at: now() }; }
