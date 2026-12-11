@@ -9,7 +9,9 @@
    v8 (2026-10-15): 블록을 톡 누르면 왼쪽으로 90° 회전, 끌어서 놓기는 따로 / 기 게이지(줄 1개 = 1칸, 4칸 차면 다음 발사 3발)
       / 여러 줄 동시 = 보너스 점수(줄 하나 더할 때마다 +500), 여러 줄 3갈래 발사는 없앰
    v182 (2026-11-13, 홍균님): 점수는 내 탱크 미사일로 적을 부술 때만 1대 100점. 6초 안에 또 부수면 콤보 → N콤보 = +N×100 보너스.
-      줄 지우기·블록 놓기·아이템·비행기·세력 기술은 점수 없음. 명중 별빛 + 콤보 도장·콤보 바·화면 테두리 빛 */
+      줄 지우기·블록 놓기·아이템·비행기·세력 기술은 점수 없음. 명중 별빛 + 콤보 도장·콤보 바·화면 테두리 빛
+   v183 (2026-12-12, 홍균님): 튜토리얼 없앰 → 판마다 "출격" 오프닝(한 칸 빈 줄 + 적 3대, 탱크로 메우면 바로 발사하며 시작).
+      탱크로 메운 줄 = 곡사포 3발이 어디든 날아가 적 3대 격파(기 게이지·드릴탄 없앰). 탱크 없이 깬 줄 = 탱크 세로줄 맨 앞 적에게 일직선 1발 */
 (function () {
   'use strict';
   var SOLAR_MS = 5000, TAP_MOVE = 10, TAP_MS = 350, CHARGE_MAX = 4;   // 톡(회전) 판정: 10px 안에서 0.35초 안에 뗌 / 기 게이지 칸 수
@@ -81,9 +83,26 @@
     G = { score: 0, shown: 0, scoreAt: 0, kc: 0, kcAt: 0, kcMax: 0, combo: 0, moves: 0, kills: 0, fac: fac, efac: efs[rnd(2)], board: [], tank: { x: 4, y: 9, fx: 4, fy: 9, path: [], at: 0, trail: [] },
       tray: [newPiece(), newPiece(), newPiece()], en: [], dying: [], items: {}, loot: {}, planes: [], fx: [], parts: [], shots: [], shells: [], drag: null, over: false, banner: null, shake: 0, boostUntil: 0, charge: 0, chargeAt: 0 };
     for (var y = 0; y < ROWS; y++) { G.board.push([]); for (var x = 0; x < COLS; x++) G.board[y].push(0); }
-    G.t0 = now(); spawn(0.5); G.spawnAt = now() + 7500; G.prevBest = LUCK.best;   // 이번 판이 넘어야 할 최고 생존 기록
-    banner('줄을 깨면 미사일 발사!', '#ffe066');
-    if (rotN < 3) { var g0 = G; setTimeout(function () { if (G === g0 && !G.over) banner('블록을 톡 누르면 돌아가요', '#bfe9ff'); }, 2200); }   // 아직 안 돌려 본 사람에게만 한 번
+    G.prevBest = LUCK.best;   // 이번 판이 넘어야 할 최고 생존 기록
+    openingSetup();
+  }
+  // v183 오프닝(튜토리얼 대신): 탱크 바로 위 줄이 한 칸만 비어 있고 적 3대가 들어와 선다 → 빈칸을 누르면 탱크가 들어가 줄이 깨지며
+  // 곡사포 3발로 적 3대를 부수고 게임 시작. 그동안 적은 안 쏘고, 시간도 안 가고, 블록 칸은 잠김.
+  var OPEN_ROW = 8, OPEN_X = 4;
+  function openingSetup() {
+    G.opening = { at: now() }; G.t0 = null; G.spawnAt = Infinity;
+    for (var x = 0; x < COLS; x++) if (x !== OPEN_X) G.board[OPEN_ROW][x] = TINT[(x + rnd(2)) % TINT.length];
+    var cols = [0, 1, 2, 3, 5, 6, 7, 8].sort(function () { return Math.random() - 0.5; }).slice(0, 2).concat([OPEN_X]);
+    cols.forEach(function (x, i) { G.en.push({ x: x, r: -1.2 - i * 0.35, enterTo: [EROWS - 1, EROWS - 2, EROWS - 1][i], hp: 1, parked: false, queued: false, ang: Math.PI, aimAng: Math.PI, reloadAt: Infinity, recoil: 0 }); });
+  }
+  function openingUpdate(t, dt) {                             // 적 3대가 줄지어 들어와 멈춤 (쏘지 않음)
+    G.en.forEach(function (e) { if (e.enterTo == null) return; e.r = Math.min(e.enterTo, e.r + dt / 650); if (e.r >= e.enterTo) { e.parked = e.enterTo === EROWS - 1; e.queued = !e.parked; } });
+  }
+  function openingEnd(t) {                                    // 첫 발사 = 게임 시작
+    G.opening = null; G.t0 = t; G.spawnAt = t + 4200;
+    G.en.forEach(function (e) { delete e.enterTo; e.queued = false; if (e.parked) e.reloadAt = t + RELOAD; });
+    var g0 = G; setTimeout(function () { if (G === g0 && !G.over) banner('줄을 깨면 미사일 발사!', '#ffe066'); }, 1900);
+    if (rotN < 3) setTimeout(function () { if (G === g0 && !G.over) banner('블록을 톡 누르면 돌아가요', '#bfe9ff'); }, 4200);   // 아직 안 돌려 본 사람에게만
   }
   function banner(t, col) { G.banner = { t: t, col: col || '#fff', at: now() }; }
   function pop(t, x, y, col, big) { G.fx.push({ k: 'pop', t: t, x: x, y: y, col: col || '#fff', big: big, at: now() }); }
@@ -265,7 +284,7 @@
         bys = rows.length ? rows.reduce(function (a, r) { return a + by(r) + S / 2; }, 0) / rows.length : BY + S * ROWS / 2;
       if (gold) { bxs = nx + (tk.x < COLS / 2 ? 1 : -1) * S * 0.3; bys = tpy - S * 2.2; }                                    // 탱크 점수 숫자 바로 위
       else if (Math.abs(bys - tpy) < S * 1.5 && Math.abs(bxs - tpx) < S * 2.5) bxs = nx;   // 내 탱크를 가리지 않게 옆으로
-      fnum(n + '줄!', bxs, Math.max(HUD + S * 1.2, bys), nfs, 'gold', '동시 클리어 · 기 +' + n, 1400, null, nrot, gold ? 350 : 80);
+      fnum(n + '줄!', bxs, Math.max(HUD + S * 1.2, bys), nfs, 'gold', '동시 클리어', 1400, null, nrot, gold ? 350 : 80);
       rows.forEach(function (y) { for (var x = 0; x < COLS; x += 2) burst(bx(x) + S / 2, by(y) + S / 2, 5, ['#fff6c0', '#ffd451', '#ffffff'], 6, 4, 0.12, 900); });
       cols.forEach(function (x) { for (var y = 0; y < ROWS; y += 2) burst(bx(x) + S / 2, by(y) + S / 2, 5, ['#fff6c0', '#ffd451', '#ffffff'], 6, 4, 0.12, 900); });
       setTimeout(function () { sfx('bonus', n); }, gold ? 350 : 80); }
@@ -274,29 +293,45 @@
       G.boostUntil = t + BOOST; var px = bx(tk.x) + S / 2, py = by(tk.y) + S / 2;
       ring(px, py, S * 0.4, S * 4, 'rgba(255,214,80,', 600, 7); ring(px, py, S * 0.2, S * 2.4, 'rgba(255,255,255,', 380, 4);
       G.fx.push({ k: 'flashAll', at: t, col: '255,214,80' });
-      G.banner = null; if (!G.tut) G.fx.push({ k: 'bigtext', t: 'TANK STRIKE!', sub: '관통 드릴탄 + 속도 ×1.5', at: t, y: BY + S * 1.5 });   // 점수 숫자들과 겹치지 않게 위쪽
+      G.banner = null; if (!G.tut) G.fx.push({ k: 'bigtext', t: 'TANK STRIKE!', sub: '곡사포 3연발 + 속도 ×1.5', at: t, y: BY + S * 1.5 });   // 점수 숫자들과 겹치지 않게 위쪽
       sfx('ultReady');
     }
+    if (G.opening && gold) openingEnd(t);
     if (!(G.tut && tutHoldFire(n, gold))) fire(n, gold); shake(5 + n * 3); return true;
   }
-  function fire(n, pierce) {                                // 내 탱크 세로줄로 미사일 (내 탱크로 채워 깨면 가운데 줄은 관통 드릴탄)
-    var t = now(), triple = G.charge >= CHARGE_MAX;           // 기 게이지: 줄 1개 = 1칸. 4칸이 찬 뒤 다음 발사는 3발(양옆 세로줄까지)
-    if (triple) { G.charge = 0; G.chargeAt = t; pop('3연발!', Math.max(S * 2, Math.min(W - S * 2, bx(G.tank.x) + S / 2)), by(G.tank.y) - S * 0.3, '#7fe8ff', true); ring(bx(G.tank.x) + S / 2, by(G.tank.y) + S / 2, S * 0.4, S * 3, 'rgba(127,232,255,', 520, 6); sfx('ultReady'); }
-    else { var was = G.charge; G.charge = Math.min(CHARGE_MAX, G.charge + n); G.chargeAt = t;
-      if (was < CHARGE_MAX && G.charge >= CHARGE_MAX) { pop('기 충전 완료!', Math.max(S * 2.6, Math.min(W - S * 2.6, bx(G.tank.x) + S / 2)), by(G.tank.y) - S * 0.3, '#7fe8ff', true); setTimeout(function () { sfx('charged'); }, 250); } }
-    var tx = G.tank.x, w = triple ? 1 : 0, k = 0, y0 = by(G.tank.y) + S * 0.2;
+  function fire(n, strike) {                                // v183: 탱크로 메운 줄 = 곡사포 3발(어디든) / 탱크 없이 깬 줄 = 탱크 세로줄 맨 앞 적에게 일직선 1발
+    var t = now(), tx = G.tank.x, y0 = by(G.tank.y) + S * 0.2;
     sfx('launch');
+    if (strike) { howitzer(t); return; }
     G.fx.push({ k: 'muzzle', x: bx(tx) + S / 2, y: y0, ang: 0, at: t + 120, big: true });
-    for (var d = -w; d <= w; d++) { var c = tx + d; if (c < 0 || c >= COLS) continue;
-      if (pierce && c === tx) {                                // 관통탄: 그 세로줄에 줄 선 적 탱크 전부
-        var all = G.en.filter(function (e) { return e.x === c; }).sort(function (a, b) { return b.r - a.r; }), ps = { x: c, at: t + 120, y0: y0, ty: EY - S * 3, dur: 820, pierce: true, tgts: [], hits: 0 };
-        all.forEach(function (e) { G.en.splice(G.en.indexOf(e), 1); var dd = { e: e, until: ps.at + ps.dur + 200 }; G.dying.push(dd); ps.tgts.push(dd); G.kills++; });
-        G.shots.push(ps); k++; sfx('ultReady'); continue; }
-      var tgt = null; G.en.forEach(function (e) { if (e.x === c && (!tgt || e.r > tgt.r)) tgt = e; });
-      var s = { x: c, at: t + 120 + k * 90, y0: y0, ty: tgt ? enemyY(tgt, t + 640 + k * 90) : EY - S * 2, dur: 520, tgt: tgt };
-      if (tgt) { G.en.splice(G.en.indexOf(tgt), 1); G.dying.push({ e: tgt, until: s.at + s.dur }); G.kills++; }   // 점수는 맞는 순간(killScore)
-      G.shots.push(s); k++; }
+    var tgt = null; G.en.forEach(function (e) { if (e.x === tx && (!tgt || e.r > tgt.r)) tgt = e; });
+    var s = { x: tx, at: t + 120, y0: y0, ty: tgt ? enemyY(tgt, t + 640) : EY - S * 2, dur: 520, tgt: tgt };
+    if (tgt) { G.en.splice(G.en.indexOf(tgt), 1); G.dying.push({ e: tgt, until: s.at + s.dur }); G.kills++; }   // 점수는 맞는 순간(killScore)
+    G.shots.push(s);
   }
+  var HOW_N = 3;
+  function howitzer(t) {                                    // 곡사포: 탱크에서 부채꼴로 솟아올라 적진 어디든 내리꽂힘. 맨 앞(가까운) 적부터 3대
+    var tk = G.tank, cx = bx(tk.x) + S / 2, cy = by(tk.y) + S * 0.25;
+    var pool = G.en.filter(function (e) { return e.r > -0.8; }).sort(function (a, b) { return b.r - a.r || Math.abs(a.x - tk.x) - Math.abs(b.x - tk.x); });
+    var tg = pool.slice(0, HOW_N), slots = tg.map(function (e) { return { e: e, x: e.x }; });
+    while (slots.length < HOW_N) slots.push({ e: null, x: rnd(COLS), r: rr(0.3, EROWS - 1) });   // 적이 모자라면 빈 땅에 떨어짐
+    slots.sort(function (a, b) { return a.x - b.x; });                                            // 왼쪽 포탄은 왼쪽 적에게 (안 엇갈리게)
+    slots.forEach(function (sl, i) { var d = i - (HOW_N - 1) / 2, at = t + 110 + i * 120;
+      var s = { how: true, at: at, dur: 880 + i * 60, x0: cx + d * S * 0.22, y0: cy, dir: d, e: sl.e, gx: bx(sl.x) + S / 2, gy: sl.e ? 0 : ey(sl.r) + ER / 2, last: [] };
+      if (sl.e) { G.en.splice(G.en.indexOf(sl.e), 1); s.dd = { e: sl.e, until: at + s.dur + 80 }; G.dying.push(s.dd); G.kills++; }
+      G.shots.push(s);
+      G.fx.push({ k: 'muzzle', x: s.x0, y: cy, ang: d * 0.55, at: at, big: true }); });
+    ring(cx, cy + S * 0.2, S * 0.4, S * 3, 'rgba(255,214,80,', 520, 6); smoke(cx, cy + S * 0.3, 6, S * 0.6);
+    setTimeout(function () { sfx('launch'); }, 230); setTimeout(function () { sfx('launch'); }, 350); sfx('ultReady');
+  }
+  function howPos(s, p) {                                   // 곡사포 궤적(3차 곡선): 위로 부채꼴 발사 → 높이 솟음 → 목표 위에서 내리꽂힘. 목표는 매 순간 따라감
+    var tx = s.e ? bx(s.e.x) + S / 2 : s.gx, ty = s.e ? enemyY(s.e) : s.gy, apex = Math.max(HUD * 0.4, Math.min(ty, s.y0) - S * 3.2);
+    var p1x = s.x0 + s.dir * S * 2.6, p1y = apex, p2x = tx, p2y = apex - S * 0.6, q = 1 - p;
+    return { x: q * q * q * s.x0 + 3 * q * q * p * p1x + 3 * q * p * p * p2x + p * p * p * tx, y: q * q * q * s.y0 + 3 * q * q * p * p1y + 3 * q * p * p * p2y + p * p * p * ty, tx: tx, ty: ty };
+  }
+  function howLand(s) { var o = howPos(s, 1);
+    if (s.e) { s.dd.until = 0; s.hit = true; explode(s.e.x, o.ty, s.e.ang, 0, null, true, false, true); killScore(o.tx, o.ty); return; }
+    s.hit = true; boomFx(o.tx, o.ty, S * 1.2, now()); burst(o.tx, o.ty, 10, ['#8a7a66', '#b7a07a', '#ffcf8a'], 4, 4, 0.3, 600); smoke(o.tx, o.ty, 3, S * 0.4); shake(6); sfx('boom', false); }
   function shotLand(s) { if (!s.tgt) return; explode(s.x, s.ty, s.tgt.ang, 0, null, true, false, true); killScore(bx(s.x) + S / 2, s.ty); }
   // ---------- 점수: 내 탱크로 격파할 때만 (v182) ----------
   var COMBO_MS = 6000, CTIER = ['255,214,81', '255,214,81', '255,214,81', '255,150,40', '255,72,72', '255,90,210', '170,120,255'];   // 콤보 색: 2·3 금 → 4 주황 → 5 빨강 → 6 분홍 → 7+ 보라
@@ -480,6 +515,7 @@
     PID = e.pointerId; var p = pt(e);
     try { cv.setPointerCapture(e.pointerId); } catch (er) { }
     if (G.tut) { if (!tutDown(p)) return; }
+    if (G.opening && p.y >= TY) { sfx('bad'); pop('먼저 탱크를 빈칸으로!', W / 2, TY - S * 0.5, '#ffe066', true); return; }   // 오프닝: 블록 칸 잠김
     var i = trayHit(p); if (i >= 0) { G.drag = { i: i, p: p, p0: p, at: performance.now(), moved: false }; G.touch = null; return; }   // 아직 '톡'인지 '끌기'인지 모름 → 움직이면 끌기
     G.touch = { p: p, g: tankGoal(p) };
   });
@@ -526,7 +562,7 @@
     if (tk.path.length) { var q = Math.min(1, (t - tk.at) / sm); tk.fx = tk.x + (tk.path[0][0] - tk.x) * q; tk.fy = tk.y + (tk.path[0][1] - tk.y) * q; } else { tk.fx = tk.x; tk.fy = tk.y; }
     if (t < G.boostUntil && tk.path.length) { tk.trail.push({ x: tk.fx, y: tk.fy, at: t }); }
     tk.trail = tk.trail.filter(function (p) { return t - p.at < 260; });
-    if (G.tut) tutUpdate(t); else if (!G.over) moveEnemies(t, dt); else if (G.fin) finale(t, dt);
+    if (G.tut) tutUpdate(t); else if (G.opening) openingUpdate(t, dt); else if (!G.over) moveEnemies(t, dt); else if (G.fin) finale(t, dt);
     // 적 탱크: 조준 회전, 발사, 리로드
     G.en.forEach(function (e) {
       var da = e.aimAng - e.ang; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; e.ang += da * Math.min(1, dt / 90);
@@ -535,7 +571,7 @@
         G.parts.push({ x: bx(e.x) + S / 2 + side * S * 0.3 + rr(-2, 2), y: dy0, vx: side * rr(0.1, 0.5), vy: rr(-0.6, -0.1), g: 0, s: rr(3, 6), c: 'rgba(170,150,120,.55)', at: t, life: 600, smoke: true }); }
       if (t < (G.frozenUntil || 0)) return;                   // 솔라 무력화 중: 발사도 멈춤
       var r2 = row2(e); if (r2 && !e.g2) { e.g2 = true; e.fireAt = 0; e.rl = backReload(); e.reloadAt = t + 1200 + Math.random() * 3000; } else if (!r2 && e.g2) { e.g2 = false; if (!e.parked) { e.fireAt = 0; e.reloadAt = Infinity; } }
-      if (G.over || !gunner(e)) return;
+      if (G.over || G.opening || !gunner(e)) return;
       if (e.fireAt && t >= e.fireAt) { enemyShoot(e, t); return; }
       if (!e.fireAt && t >= e.reloadAt) enemyFire(e, t);
       if (!e.fireAt && t > e.reloadAt - (e.rl || RELOAD) + 900) e.aimAng = Math.PI;     // 쏘고 나면 다시 정면
@@ -550,6 +586,9 @@
       return t - pl.at < pl.dur; });
     G.bombs = (G.bombs || []).filter(function (b) { if (t - b.at < b.dur) return true; explode(b.e.x, enemyY(b.e), b.e.ang, 0, null, true); return false; });
     G.shots = G.shots.filter(function (s) { if (t < s.at) return true;
+      if (s.how) { var hp = Math.min(1, (t - s.at) / s.dur), ho = howPos(s, hp * hp * (1.35 - 0.35 * hp));   // 곡사포: 연기 꼬리
+        if (Math.random() < 0.95) G.parts.push({ x: ho.x + rr(-2, 2), y: ho.y + rr(-2, 2), vx: rr(-0.3, 0.3), vy: rr(-0.3, 0.3), g: 0, s: rr(4, 7), c: Math.random() < 0.35 ? '#ffb13d' : 'rgba(200,190,180,.65)', at: t, life: 480, smoke: true });
+        if (t - s.at >= s.dur) { howLand(s); return false; } return true; }
       if (s.pierce) { var pp = Math.min(1, (t - s.at) / s.dur), py2 = s.y0 + (s.ty - s.y0) * pp * pp * (0.6 + 0.4 * pp) / 1, xx2 = bx(s.x) + S / 2;
         s.tgts.forEach(function (dd) { if (dd.done) return; var ty2 = enemyY(dd.e); if (py2 - S * 0.5 <= ty2) { dd.done = true; dd.until = 0; s.hits++; explode(s.x, ty2, dd.e.ang, 0, null, true, s.hits > 1, true); killScore(bx(s.x) + S / 2 + (s.hits % 2 ? 1 : -1) * S * 0.9, ty2); } });   // 드릴탄: 한 대씩 맞을 때마다 100점 + 콤보
         for (var q = 0; q < 3; q++) G.parts.push({ x: xx2 + rr(-S * 0.25, S * 0.25), y: py2 + S * 0.5, vx: rr(-2.5, 2.5), vy: rr(0.5, 3), g: 0.15, s: rr(2, 4), c: ['#fff6c0', '#ffd451', '#ff9a1f'][rnd(3)], at: t, life: 380 });
@@ -905,18 +944,16 @@
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, S * 0.36, S * 0.4, S * 0.12, 0, 0, 7); ctx.fill();
     if (boosted) { ctx.fillStyle = 'rgba(255,214,80,' + (0.25 + 0.15 * Math.sin(t / 70)) + ')'; ctx.beginPath(); ctx.arc(0, 0, S * 0.62, 0, 7); ctx.fill(); }
     if (tk.dead) { fit(IM['t_' + G.fac + '_dead'] || timg, 0, 0, S * 0.95, S * 1.05, 1, 0.25); } else { var hitShake = G.fin && t > G.fin.aimAt + 380 ? Math.sin(t / 17) * 2 : 0; ctx.shadowColor = G.fin ? '#ff3b2a' : boosted ? '#ffd451' : FAC[G.fac].col; ctx.shadowBlur = G.fin ? 20 : boosted ? 22 : 10; fit(timg, hitShake, mv ? Math.sin(t / 40) * 1.5 : 0, S * 0.95, S * 1.05, null, tk.ang || 0); } ctx.restore();
-    // 기 게이지: 내 탱크 아래 4칸. 다 차면 탱크 둘레에 푸른 기운이 돌고 칸이 반짝
-    if (!tk.dead) { var gw = S * 0.86, gh = Math.max(5, S * 0.13), gx = bx(tk.fx) + (S - gw) / 2, gy = by(tk.fy) + S - gh - 1, full = G.charge >= CHARGE_MAX, seg = gw / CHARGE_MAX, ca = t - (G.chargeAt || 0);
-      if (full) { var pr = 0.5 + 0.5 * Math.sin(t / 110); ctx.save(); ctx.translate(bx(tk.fx) + S / 2, by(tk.fy) + S / 2); ctx.globalCompositeOperation = 'lighter';
-        var ag = ctx.createRadialGradient(0, 0, S * 0.2, 0, 0, S * 0.75); ag.addColorStop(0, 'rgba(127,232,255,0)'); ag.addColorStop(0.7, 'rgba(127,232,255,' + (0.18 + 0.2 * pr) + ')'); ag.addColorStop(1, 'rgba(127,232,255,0)'); ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, 0, S * 0.75, 0, 7); ctx.fill();
-        ctx.strokeStyle = 'rgba(190,245,255,' + (0.5 + 0.4 * pr) + ')'; ctx.lineWidth = 2; for (var sp = 0; sp < 3; sp++) { var a0 = t / 260 + sp * 2.094; ctx.beginPath(); ctx.arc(0, 0, S * 0.6, a0, a0 + 0.9); ctx.stroke(); } ctx.restore(); }
-      ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(gx - 2, gy - 2, gw + 4, gh + 4);
-      for (var gi = 0; gi < CHARGE_MAX; gi++) { var on = gi < G.charge, fresh = on && ca < 400 && gi >= G.charge - 1;
-        ctx.fillStyle = full ? 'rgba(160,240,255,' + (0.75 + 0.25 * Math.sin(t / 90 + gi)) + ')' : on ? '#46c8ff' : 'rgba(255,255,255,.14)'; ctx.fillRect(gx + gi * seg + 1, gy, seg - 2, gh);
-        if (fresh) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,255,255,' + (1 - ca / 400) + ')'; ctx.fillRect(gx + gi * seg + 1, gy - 2, seg - 2, gh + 4); ctx.globalCompositeOperation = 'source-over'; } }
-      ctx.restore(); }
     // 내 미사일
     G.shots.forEach(function (s) { if (t < s.at) return;
+      if (s.how) { var hp = Math.min(1, (t - s.at) / s.dur), he = hp * hp * (1.35 - 0.35 * hp), ho = howPos(s, he), hn = howPos(s, Math.min(1, he + 0.02)), ha = Math.atan2(hn.x - ho.x, -(hn.y - ho.y));
+        s.last.push([ho.x, ho.y]); if (s.last.length > 12) s.last.shift();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+        for (var hk = 1; hk < s.last.length; hk++) { var hq = hk / s.last.length; ctx.strokeStyle = 'rgba(255,' + Math.round(150 + 80 * hq) + ',70,' + (hq * 0.75) + ')'; ctx.lineWidth = S * 0.22 * hq; ctx.beginPath(); ctx.moveTo(s.last[hk - 1][0], s.last[hk - 1][1]); ctx.lineTo(s.last[hk][0], s.last[hk][1]); ctx.stroke(); }
+        var hg = ctx.createRadialGradient(ho.x, ho.y, 0, ho.x, ho.y, S * 0.55); hg.addColorStop(0, 'rgba(255,245,200,.9)'); hg.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ho.x, ho.y, S * 0.55, 0, 7); ctx.fill(); ctx.restore();
+        fit(IM.m_up, ho.x, ho.y, S * 0.5, S * 0.92, null, ha);
+        if (hp > 0.55) { var tp = 0.5 + 0.5 * Math.sin(t / 50); ctx.save(); ctx.strokeStyle = 'rgba(255,90,60,' + (0.45 + 0.45 * tp) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(ho.tx, ho.ty, S * (0.4 + 0.25 * (1 - hp)), 0, 7); ctx.stroke(); ctx.restore(); }   // 떨어질 자리 조준 원
+        return; }
       if (s.pierce) { var pp = Math.min(1, (t - s.at) / s.dur), py2 = s.y0 + (s.ty - s.y0) * pp * pp * (0.6 + 0.4 * pp), xx2 = bx(s.x) + S / 2;
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; var gl = ctx.createLinearGradient(0, py2, 0, s.y0); gl.addColorStop(0, 'rgba(255,220,100,.55)'); gl.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = gl; ctx.fillRect(xx2 - S * 0.3, py2, S * 0.6, s.y0 - py2); ctx.restore();
         var im = IM.m_drill; if (im) { var dw = S * 0.62, dh = dw * im.height / im.width; ctx.save(); ctx.translate(xx2, py2); ctx.rotate(Math.PI); ctx.scale(1 + 0.08 * Math.sin(t / 18), 1); ctx.shadowColor = '#ffb13d'; ctx.shadowBlur = 18; ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh); ctx.restore(); }
@@ -1020,7 +1057,7 @@
     // 트레이
     for (var i = 0; i < 3; i++) { var rc = slotRect(i); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(rc.x + 4, rc.y, rc.w - 8, rc.h); ctx.strokeStyle = 'rgba(214,170,70,.45)'; ctx.lineWidth = 1.5; ctx.strokeRect(rc.x + 4, rc.y, rc.w - 8, rc.h);
       var pc2 = G.tray[i]; if (!pc2 || (G.drag && G.drag.moved && G.drag.i === i)) continue; var z = pcSize(pc2);
-      var cs = Math.min(S * 0.62, (rc.w - 20) / z.w, (rc.h - 14) / z.h), ox = rc.x + (rc.w - z.w * cs) / 2, oy = rc.y + (rc.h - z.h * cs) / 2, fitAny = G.tut || anyFit(pc2);
+      var cs = Math.min(S * 0.62, (rc.w - 20) / z.w, (rc.h - 14) / z.h), ox = rc.x + (rc.w - z.w * cs) / 2, oy = rc.y + (rc.h - z.h * cs) / 2, fitAny = !G.opening && (G.tut || anyFit(pc2));
       var ra = pc2.rotAt ? (performance.now() - pc2.rotAt) / 200 : 1, held = G.drag && !G.drag.moved && G.drag.i === i;   // 회전 애니메이션: 원래 방향(시계 90°)에서 0°로 휙 + 살짝 커졌다 돌아옴
       var hint = !G.tut && !pc2.sym && fitAny && ra >= 1 && !held, wq = ((performance.now() + i * 650) % 4200) / 520, wig = hint && rotN < 3 && wq < 1 ? Math.sin(Math.PI * wq) : 0;   // 돌릴 수 있다는 표시: 가끔 왼쪽으로 살짝 까딱 (몇 번 돌려 보면 그만)
       if (hint) { var hx = rc.x + rc.w - S * 0.42, hy = rc.y + S * 0.38, hr = S * 0.2; ctx.save(); ctx.globalAlpha = 0.38 + 0.4 * wig; ctx.strokeStyle = '#ffe9a8'; ctx.fillStyle = '#ffe9a8'; ctx.lineWidth = Math.max(1.5, S * 0.05); ctx.lineCap = 'round';   // 칸 오른쪽 위 작은 ↺
@@ -1032,6 +1069,12 @@
       ctx.restore(); ctx.restore(); }
     if (G.drag && G.drag.moved && G.tray[G.drag.i]) { var pd = G.tray[G.drag.i], z2 = pcSize(pd);
       var gx0 = G.drag.p.x - z2.w * S / 2, gy0 = G.drag.p.y - S * 1.7 - z2.h * S / 2; pd.cells.forEach(function (c, ci) { block(gx0 + c[0] * S, gy0 + c[1] * S, S, pd.tint, 0.9); if (pd.item && pd.item.i === ci) itemIcon(gx0 + c[0] * S, gy0 + c[1] * S, S, pd.item.kind, t, 0.9); }); }
+    if (G.opening && !G.tank.path.length && !(G.tank.x === OPEN_X && G.tank.y === OPEN_ROW)) {   // 오프닝 안내: 빈칸 위로 통통 튀는 화살표 + 한 줄
+      var oa = t - G.opening.at, oal = Math.min(1, oa / 400), ocx = bx(OPEN_X) + S / 2, ocy = by(OPEN_ROW), ob = Math.abs(Math.sin(t / 220)) * S * 0.35;
+      ctx.save(); ctx.globalAlpha = oal; ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.shadowColor = '#ff9a1f'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(ocx, ocy - S * 0.1 - ob); ctx.lineTo(ocx - S * 0.42, ocy - S * 0.62 - ob); ctx.lineTo(ocx - S * 0.16, ocy - S * 0.62 - ob); ctx.lineTo(ocx - S * 0.16, ocy - S * 1.15 - ob); ctx.lineTo(ocx + S * 0.16, ocy - S * 1.15 - ob); ctx.lineTo(ocx + S * 0.16, ocy - S * 0.62 - ob); ctx.lineTo(ocx + S * 0.42, ocy - S * 0.62 - ob); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = oal; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-12, BY + S * 4.2, W + 24, S * 1.5);
+      text('빈칸을 눌러 탱크 출격!', W / 2, BY + S * 4.95, Math.round(Math.min(S * 0.78, W / 13)), '#ffe066'); ctx.restore(); }
     // 배너
     if (G.banner) { var ba = t - G.banner.at; if (ba > 1800) G.banner = null; else { ctx.save(); ctx.globalAlpha = Math.min(1, ba / 120) * Math.min(1, (1800 - ba) / 300); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-12, BY + S * 3.4, W + 24, S * 1.3); text(G.banner.t, W / 2, BY + S * 4.05, Math.round(S * 0.62), G.banner.col); ctx.restore(); } }
     ctx.restore();
