@@ -28,6 +28,8 @@ img{max-width:100%}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="../common/firebase-config.js?v=1"></script>
+<script src="slb.js?v=59"></script>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap">
 <style>
@@ -262,6 +264,43 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #overlay #chg,#overlay #rankB,#overlay #homeB{padding:12px 34px;min-width:210px;border-radius:10px;border-width:2px;border-style:solid;font:800 16px var(--display)}
 #go{margin-top:4px;padding:12px 34px;min-width:210px;border-radius:10px;border:2px solid var(--cyan);background:#0b3946;
   color:var(--ink);font:800 16px var(--display);cursor:pointer;box-shadow:0 0 18px rgba(34,230,255,.5)}
+/* 순위판 (2026-12-12): 오션·탱크럼블과 같은 시즌 순위판 — 시즌 TOP 10 / 점령전 / 명예의 전당 */
+#board .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#board .tabs button{padding:10px 2px;border-radius:9px;border:1.5px solid var(--panel-edge);background:#0c1c28;color:var(--ink);font:800 13px var(--display);cursor:pointer}
+#board .tabs button.on{border-color:var(--cyan);background:#0b3946;box-shadow:0 0 12px rgba(34,230,255,.5);color:#fff}
+.lbbox{font-size:15px;text-align:left}
+.lbbox .lb-head,.lbbox .hall-h{font:800 14px var(--display);color:var(--cyan);text-align:center;padding:6px 0;text-shadow:0 0 8px var(--cyan)}
+.lbbox .note{padding:12px 4px;text-align:center;color:var(--ink);font-size:15px;line-height:1.5}
+.lbbox ul.lb{list-style:none;margin:0;padding:0}
+.lbbox ul.lb li{display:grid;grid-template-columns:44px 1fr auto auto;gap:6px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--panel-edge)}
+.lbbox ul.lb li.me{background:rgba(34,230,255,.12)}
+.lbbox ul.lb li:first-child .lb-score{color:var(--amber)}
+.lbbox .lb-rank{color:var(--cyan);font-family:var(--display);font-weight:800}
+.lbbox .lb-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lbbox .lb-score{font-variant-numeric:tabular-nums;color:var(--ink)}
+.lbbox .lb-date{font-size:12px;color:var(--dim)}
+.lbbox .fdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.lbbox .flag{width:22px;height:16px;vertical-align:-2px;border-radius:2px}
+.lbbox .lb-me{margin:8px 0 4px;padding:9px 10px;border-radius:8px;background:rgba(34,230,255,.1);font-size:14px}
+.lbbox .lb-me.none{color:var(--amber);text-align:center}
+.lbbox .lb-me b{color:var(--cyan);font-weight:400}
+.lbbox .hall-ic{width:20px;height:20px;vertical-align:-4px}
+.war-row{display:grid;grid-template-columns:30px 64px 1fr auto;gap:8px;align-items:center;padding:10px 2px}
+.war-row img{width:28px;height:28px}
+.war-row b{color:var(--fc);font:800 14px var(--display)}
+.war-bar{height:12px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.war-bar i{display:block;height:100%;background:var(--fc);box-shadow:0 0 8px var(--fc)}
+.war-n{text-align:right;font-variant-numeric:tabular-nums}
+.war-n small{display:block;font-size:11px;color:var(--dim)}
+/* 시작 화면 (2026-12-12): 보내 주신 그림(assets/start.jpg) 한 장이 화면을 꽉 채우고, 그림 속 버튼 세 개 위에 투명 버튼을 겹친다.
+   그림이 다 안 들어가는 넓은 화면(PC)은 같은 그림을 흐리게 깔아 빈 띠가 없게 한다 */
+#overlay.home.art{position:fixed;inset:0;padding:0;gap:0;background:#05030f!important;overflow:hidden;z-index:6}
+#overlay.home.art #homeBlur{position:absolute;inset:-40px;background:url(assets/start.jpg?v=59) center/cover;filter:blur(26px) brightness(.75);z-index:0}
+#overlay.home.art #homeBg{position:absolute;max-width:none;max-height:none;-webkit-mask-image:none;mask-image:none;object-fit:fill;z-index:1}
+#overlay.home.art #go,#overlay.home.art #mpB,#overlay.home.art #rankB{position:absolute!important;margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;
+  border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important;font-size:0!important;
+  z-index:2;-webkit-tap-highlight-color:transparent}
+#overlay.home.art #go:active,#overlay.home.art #mpB:active,#overlay.home.art #rankB:active{background:rgba(120,220,255,.25)!important}
 </style>
 
 </head>
@@ -277,14 +316,14 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   </div>
   <div id="pad" aria-label="터치패드">
     <div class="stats">
-      <span>BULLETS <b id="timeV">0</b></span><span>BEST <b id="bestV">0.00</b></span>
+      <span>BULLETS <b id="timeV">0</b></span><span>감도 <b id="sensV">2</b></span><span>BEST <b id="bestV">0.00</b></span>
     </div>
     <div class="hint">TOUCH &amp; MOVE</div>
     <div id="mark" hidden></div>
   </div>
   <div id="overlay">
     <div id="homeBlur"></div>
-    <img id="homeBg" src="assets/title_bg.jpg?v=44" alt="" onerror="this.dataset.bad=1;this.hidden=true;if(window.__home)window.__home()">
+    <img id="homeBg" src="assets/start.jpg?v=59" alt="" onerror="this.dataset.bad=1;this.hidden=true;if(window.__home)window.__home()">
     <h1 id="ovT">SPACE RUMBLE</h1>
     <div class="big" id="ovS" hidden>0</div>
     <p id="ovP">날아오는 탄을 전부 피하세요. 몇 초를 버티는지가 기록입니다.<br>버티면 필살기 게이지가 차요 — 왼쪽 아래 문장을 누르세요.</p>
@@ -304,18 +343,8 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   </div>
   <div id="board" hidden>
     <header><h2>SCOREBOARD</h2><button id="bClose" type="button">닫기</button></header>
-    <p id="myRec" hidden></p>
-    <div id="reg" hidden>
-      <input id="nick" type="text" maxlength="12" placeholder="아이디 (최대 12자)" aria-label="순위판에 올릴 아이디" autocomplete="off">
-      <button id="regB" type="button">기록 등록</button>
-    </div>
-    <p id="regMsg" hidden></p>
-    <h3>FACTIONS · 세력별 최고 기록</h3>
-    <div class="rows" id="natL"></div>
-    <button id="natMore" type="button">전체 국가 보기</button>
-    <h3>PILOTS · 개인 순위</h3>
-    <div class="rows" id="plyL"></div>
-    <div id="bEmpty" hidden></div>
+    <div id="rankTabs" class="tabs" role="tablist"><button type="button" data-tab="top" class="on">시즌 TOP 10</button><button type="button" data-tab="war">점령전</button><button type="button" data-tab="hall">명예의 전당</button></div>
+    <div id="rankList" class="lbbox"></div>
   </div>
   <div id="mp" hidden>
     <div id="mpList">
@@ -344,7 +373,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 <script>
 // 새 버전 확인: 브라우저(특히 카톡 안 브라우저)가 예전 페이지를 저장해 두고 보여주는 것을 막는다
-(function(){var VER='58';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+(function(){var VER='59';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   t=(t||'').trim();if(t&&t!==VER&&location.search.indexOf('v='+t)<0){var q=new URLSearchParams(location.search);q.set('v',t);location.replace(location.pathname+'?'+q.toString())}}).catch(function(){})}catch(e){}})();
 (function(){
 const $=id=>document.getElementById(id);
@@ -357,7 +386,12 @@ let state='ready',objs=[],pops=[],parts=[],ship,score,graze,time,spawnT,waveT,se
 let tgt={x:0,y:0,on:false},keys={};
 try{best=+localStorage.getItem('stargraze_best_t')||0}catch(e){}
 $('bestV').textContent=best.toFixed(2);
-const SHIP_V=180,LEASH=45;         // 비행기 최고 속도(px/초), 손가락이 앞서갈 수 있는 최대 거리
+// 조작 감도 시험안 (2026-12-12): 예전 180 → 1안 220 · 2안 260 · 3안 300. 주소 끝 ?sens=1/2/3 으로 고르고, 없으면 2안
+// 비행기는 손가락이 옮긴 목표점을 따라가기만 하므로 손가락보다 앞서 나가지는 않는다
+const SENS_V={1:220,2:260,3:300};
+const SENS_N=(()=>{try{const v=+new URLSearchParams(location.search).get('sens');return SENS_V[v]?v:2}catch(e){return 2}})();
+const SHIP_V=SENS_V[SENS_N],LEASH=SHIP_V*.25;   // 비행기 최고 속도(px/초), 손가락이 앞서갈 수 있는 최대 거리 (0.25초 거리)
+$('sensV').textContent=SENS_N;
 
 // 국기 선택 (5열 x 4행 = 20개국)
 // 세력 (Rumble 시리즈 공통): 서지·게일·솔라. 예전 국기 자리를 그대로 세력이 쓴다
@@ -544,8 +578,7 @@ function die(){
   setTimeout(()=>{if(state!=='over')return;
     $('ovT').textContent='GAME OVER';$('ovS').hidden=false;$('ovS').textContent=fin.toFixed(2)+'초';
     $('ovP').innerHTML=(rec?'<em>신기록!</em><br>':'')+'최고 기록 '+best.toFixed(2)+'초';
-    $('gap').hidden=true;try{showGap(fin);sendNation(fin)}catch(e){}
-    if(db&&fin>mySent){pending=fin;if(myName)submit(fin)}   // 아이디가 없으면 스코어보드에 들어가서 직접 등록
+    $('gap').hidden=true;try{showRank(fin)}catch(e){}
     plain();$('ovP').hidden=false;$('res').hidden=true;$('pick').hidden=true;$('chg').hidden=false;$('go').hidden=false;$('go').textContent='바로 시작';
     $('rankB').hidden=false;$('mpB').hidden=true;$('homeB').hidden=false;$('homeB').textContent='처음으로';$('overlay').hidden=false},650);
 }
@@ -998,13 +1031,13 @@ function useUlt(){   // 효과(방패·감속·탄 제거 표시)는 손을 떼�
   ultUi();
 }
 // 필살기는 게이지가 다 찬 상태에서 터치패드의 손가락을 떼면 발동한다 (다시 대면 바로 이어서 움직임)
-function start(){bgRoom=mp.on?mp.room:'';paintBg();reset();initCpus();mpWon=false;countN=0;state='count';mp.startAt=Date.now()+mp.off+3000;$('overlay').hidden=true;Music.unlock();Music.launch()}   // 3,2,1 뒤에 시작
+function start(){bgRoom=mp.on?mp.room:'';paintBg();reset();rivals=[];mpWon=false;   /* 싱글은 혼자만 (2026-12-12: CPU 경쟁기 없앰) */countN=0;state='count';mp.startAt=Date.now()+mp.off+3000;$('overlay').hidden=true;Music.unlock();Music.launch()}   // 3,2,1 뒤에 시작
 $('snd').addEventListener('click',()=>{const o=Music.toggle();$('snd').style.opacity=o?1:.4;$('snd').setAttribute('aria-pressed',o);
   if(o&&state==='play')Music.start()});
 function pause(){
   if(state==='play'&&!mp.on){state='paused';Music.stop();plain();$('ovP').hidden=false;$('res').hidden=true;$('go').hidden=false;$('rankB').hidden=true;$('mpB').hidden=true;$('ovT').textContent='PAUSED';$('ovS').hidden=true;
     $('ovP').textContent='잠시 멈췄습니다.';$('pick').hidden=true;$('chg').hidden=true;
-    $('gap').hidden=true;$('reg').hidden=true;$('regMsg').hidden=true;$('go').textContent='계속';$('overlay').hidden=false}
+    $('gap').hidden=true;$('go').textContent='계속';$('overlay').hidden=false}
 }
 $('go').addEventListener('click',()=>{if(state==='count')return;if(state==='paused'){state='play';$('overlay').hidden=true;Music.resume()}else if(mp.on){$('overlay').hidden=true;showRoom()}else if($('overlay').classList.contains('home'))showPick();else start()});
 $('pause').addEventListener('click',pause);
@@ -1039,59 +1072,17 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
 addEventListener('resize',resize);
 
-// ───── 순위판 (Firestore, 로그인 없음, 실시간) ─────
-// scores/{기기ID}: 기기당 최고 기록 하나 {name, flag, time, ts}   nations/{국가코드}: 그 나라 최고 기록 {name, time, ts}
+// ───── 멀티플레이용 Firebase (예전 space-survivor 프로젝트 — 멀티플레이는 지금 그대로) ─────
 const DB_URL="https://space-survivor-c7efe-default-rtdb.asia-southeast1.firebasedatabase.app";   // Realtime Database 주소 (멀티플레이용). 비어 있으면 멀티플레이는 준비 중으로 표시
 const CFG={databaseURL:DB_URL,apiKey:"AIzaSyCdo9ftAg6FdHUd2M0EKbwANrtfm4qlP6w",authDomain:"space-survivor-c7efe.firebaseapp.com",
   projectId:"space-survivor-c7efe",storageBucket:"space-survivor-c7efe.firebasestorage.app",
   messagingSenderId:"926732488913",appId:"1:926732488913:web:07684bb42b37c4c1dbf5f0"};
-const NAMES={surge:'서지 SURGE',gale:'게일 GALE',solar:'솔라 SOLAR'};
-let db=null,rows=[],nat={},myId='',myName='',mySent=0,pending=0,natAll=false,loaded=false;
-try{myId=localStorage.getItem('ss_id')||'';myName=localStorage.getItem('ss_name')||'';mySent=+localStorage.getItem('ss_sent')||0}catch(e){}
+let myId='',myName='';
+try{myId=localStorage.getItem('ss_id')||'';myName=localStorage.getItem('ss_name')||''}catch(e){}
 if(!myId){myId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
   try{localStorage.setItem('ss_id',myId)}catch(e){}}
-try{
-  if(window.firebase){firebase.initializeApp(CFG);db=firebase.firestore();
-  } // 페이지를 열 때는 아무것도 읽지 않는다 (읽기 한도 절약). 순위판을 열 때와 죽었을 때만 필요한 만큼 읽는다
-}catch(e){db=null}
-function say(m){$('regMsg').hidden=false;$('regMsg').textContent=m}
-function submit(fin){
-  if(!db||!myName)return;
-  const ts=firebase.firestore.FieldValue.serverTimestamp(),f=flag;
-  db.collection('scores').doc(myId).set({name:myName,flag:f,time:fin,ts:ts}).then(()=>{
-    mySent=fin;try{localStorage.setItem('ss_sent',fin)}catch(e){}say('순위판에 등록했습니다.');if(!$('board').hidden)loadBoard()
-  }).catch(()=>say('등록하지 못했습니다. 인터넷 연결을 확인하고 다음 판에 다시 시도합니다.'));
-}
-// 국가 최고 기록: 이 기기에서 그 국기로 낸 최고 기록을 넘었을 때만 시도. 그 나라 기록보다 낮으면 규칙이 거절한다
-let natMine={};try{natMine=JSON.parse(localStorage.getItem('ss_nat')||'{}')||{}}catch(e){}
-function sendNation(fin){
-  if(!db||!myName||fin<=(natMine[flag]||0))return;
-  const f=flag;natMine[f]=fin;try{localStorage.setItem('ss_nat',JSON.stringify(natMine))}catch(e){}
-  db.collection('nations').doc(f).set({name:myName,time:fin,ts:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
-}
-function loadBoard(){
-  if(!db){renderBoard();return}
-  loaded=false;renderBoard();
-  Promise.all([db.collection('scores').orderBy('time','desc').limit(30).get(),db.collection('nations').get()]).then(r=>{
-    rows=r[0].docs.map(d=>Object.assign({id:d.id},d.data()));nat={};r[1].forEach(d=>{nat[d.id]=d.data()});loaded=true;renderBoard();
-  }).catch(()=>{loaded=true;renderBoard();$('bEmpty').hidden=false;$('bEmpty').textContent='순위를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'});
-}
-// 죽었을 때: 바로 앞 순위까지 몇 초 모자랐는지. 목록 전체 대신 "바로 위 기록"과 "위에 몇 명"만 묻는다 (읽기 2~3건)
-function showGap(fin){
-  if(!db)return;
-  const q=db.collection('scores').where('time','>',fin);
-  const cnt=typeof q.count==='function'?q.count().get():Promise.resolve(null);
-  Promise.all([q.orderBy('time','asc').limit(2).get(),cnt]).then(r=>{
-    if(state!=='over'||pending!==fin&&Math.round(time*100)/100!==fin)return;
-    const up=r[0].docs.filter(d=>d.id!==myId);let n=r[1]?r[1].data().count:0;const known=!!r[1];
-    if(r[0].docs.some(d=>d.id===myId)||mySent>fin)n-=1;
-    let t='';
-    if(!up.length)t='지금 기록이 전체 1위입니다!';
-    else t=(up[0].data().time-fin).toFixed(2)+'초만 더 버텼으면 '+(known&&n>=1?n+'위':'한 계단 위');
-    $('gap').textContent=t;$('gap').hidden=false;
-  }).catch(()=>{});
-}
-function mkRow(rk,fl,nm,sub,tm,cls){
+try{if(window.firebase)firebase.initializeApp(CFG)}catch(e){}
+function mkRow(rk,fl,nm,sub,tm,cls){   // 멀티플레이 방 목록 한 줄
   const r=document.createElement('div');r.className='row'+(cls?' '+cls:'');
   const a=document.createElement('span');a.className='rk';a.textContent=rk;
   const b=document.createElement('span');b.className='fl';b.textContent=fl;
@@ -1100,30 +1091,39 @@ function mkRow(rk,fl,nm,sub,tm,cls){
   const d=document.createElement('span');d.className='tm';d.textContent=tm;
   r.append(a,b,c,d);return r;
 }
-function renderBoard(){
-  const nl=$('natL'),pl=$('plyL');nl.textContent='';pl.textContent='';
-  // 국가: 기록 있는 나라를 기록순으로, 없는 나라는 뒤에 '-' 로
-  const order=FLAGS.slice().sort((x,y)=>((nat[y]&&nat[y].time)||-1)-((nat[x]&&nat[x].time)||-1));
-  (natAll?order:order.slice(0,5)).forEach((c,i)=>{const n=nat[c];
-    nl.appendChild(mkRow(n?i+1:'',flagOf(c),NAMES[c],n?n.name:'',n?n.time.toFixed(2):'-',(n&&i===0?'first':'')+(c===flag?' me':'')))});
-  $('natMore').textContent=natAll?'접기':'전체 보기';
-  rows.forEach((r,i)=>{pl.appendChild(mkRow(i+1,FLAGS.includes(r.flag)?flagOf(r.flag):'',r.name,'',Number(r.time).toFixed(2),(i===0?'first':'')+(r.id===myId?' me':'')))});
-  $('bEmpty').hidden=rows.length>0;
-  $('bEmpty').textContent=!db?'순위판에 연결할 수 없습니다.':loaded?'아직 등록된 기록이 없습니다. 첫 기록의 주인공이 되어 보세요.':'불러오는 중…';
+
+// ───── 순위판 (2026-12-12~): 오션·탱크럼블과 같은 시즌제, 기록은 스페이스럼블 따로 (slb.js · sp_ 칸) ─────
+//  웹은 보기만, 기록 등록은 앱에서 (오션·탱크럼블과 같음). 기록은 1/100초 단위로 다룬다
+const SLB=window.LB||null;
+function setTab(name){
+  $('rankTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
+  const el=$('rankList');
+  if(!SLB){el.innerHTML='<div class="note">순위판에 연결하지 못했어요.</div>';return}
+  if(name==='top'){el.innerHTML='<div class="note">불러오는 중…</div>';Promise.all([SLB.top(10),SLB.me()]).then(r=>SLB.renderList(el,r[0],r[1]))}
+  else if(name==='war')renderWar(el);
+  else SLB.renderSeasons(el);
 }
-$('natMore').addEventListener('click',()=>{natAll=!natAll;renderBoard()});
-function boardReg(){   // 아직 순위판에 안 올라간 내 최고 기록이 있으면 여기서 등록
-  const need=!!db&&best>mySent;
-  $('myRec').hidden=!need;if(need)$('myRec').textContent='내 최고 기록 '+best.toFixed(2)+'초 · 아직 등록되지 않았습니다';
-  $('reg').hidden=!need;$('nick').value=myName;$('regMsg').hidden=true;
+function renderWar(el){   // 점령전: 이번 시즌 세력별 누적 시간
+  el.innerHTML='<div class="note">불러오는 중…</div>';
+  SLB.warTotals().then(w=>{
+    const s=SLB.seasonInfo(),head='<div class="lb-head">시즌 '+s.n+' 점령전 · '+s.end+'까지</div>';
+    if(!w){el.innerHTML=head+'<div class="note">불러오지 못했어요.</div>';return}
+    const sum=w.reduce((a,x)=>a+x.total,0)||1,mx=Math.max(...w.map(x=>x.total));
+    el.innerHTML=head+w.slice().sort((a,b)=>b.total-a.total).map(x=>{const f=SLB.facById(x.f),pc=Math.round(x.total*100/sum);
+      return '<div class="war-row" style="--fc:'+f.color+'"><img src="'+f.icon+'" alt=""><b>'+f.name+(x.total&&x.total===mx?' 👑':'')+'</b><span class="war-bar"><i style="width:'+Math.max(2,pc)+'%"></i></span><span class="war-n">'+SLB.secSum(x.total)+'초<small>'+x.n+'판</small></span></div>'}).join('')
+      +'<div class="note">올린 기록은 모두 내 세력에 쌓여요. 시즌이 끝나면 1등 세력이 명예의 전당에 올라가요.</div>';
+  });
 }
-$('rankB').addEventListener('click',()=>{$('board').hidden=false;boardReg();loadBoard()});
+$('rankTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)});
+$('rankB').addEventListener('click',()=>{$('board').hidden=false;setTab('top')});
 $('bClose').addEventListener('click',()=>{$('board').hidden=true});
-$('regB').addEventListener('click',()=>{const n=$('nick').value.trim().slice(0,12);if(!n){$('nick').focus();return}
-  myName=n;try{localStorage.setItem('ss_name',n)}catch(e){}$('reg').hidden=true;$('myRec').hidden=true;submit(Math.max(pending,best))});
-$('nick').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('regB').click()});
-$('nick').addEventListener('keyup',e=>e.stopPropagation());
-renderBoard();
+// 죽었을 때: 이번 시즌 몇 등 기록인지 (읽기 1건) + 등록은 앱에서
+function showRank(fin){
+  const app='📱 기록 등록은 앱에서 할 수 있어요';
+  $('gap').textContent=app;$('gap').hidden=false;
+  if(!SLB||!SLB.ready)return;
+  SLB.rank(Math.round(fin*100)).then(n=>{if(state!=='over'||!n)return;$('gap').innerHTML='이번 시즌 '+SLB.num(n)+'등 기록이에요!<br>'+app});
+}
 
 // ───── 멀티플레이 (Realtime Database) ─────
 // 판정은 각자 자기 폰에서 하고, 서로의 위치와 생존 여부만 주고받는다. 방에 들어갈 때만 연결하므로 솔플은 연결 수에 잡히지 않는다
@@ -1138,9 +1138,14 @@ function rt(){
   return rtdb;
 }
 // 첫 화면 그림 속 버튼 위치 (그림 941x1375 기준 [x,y,폭,높이]). 그림은 화면에 맞춰 통째로 줄어들고, 투명한 버튼이 그 위에 정확히 겹친다
-const HOT={go:0,mpB:0,rankB:0};   // 첫 화면은 17번 타이틀 그림 위에 진짜 버튼 세 개
+const HOT={go:[185,982,655,146],mpB:[185,1142,655,142],rankB:[185,1296,655,146]};   // 시작 그림(1024x1536) 속 버튼 자리 [x,y,폭,높이]
 function layoutHome(){
-  return;
+  const o=$('overlay');if(o.hidden||!o.classList.contains('art'))return;
+  const vw=o.clientWidth,vh=o.clientHeight;if(!vw||!vh)return;
+  // 화면을 꽉 채우되(cover), 제목과 버튼 세 개가 잘리지 않을 만큼만 키운다. 남는 곳은 흐린 그림이 채운다
+  const s=Math.min(Math.max(vw/1024,vh/1536),vw/684,vh/1400),iw=1024*s,ih=1536*s,ox=(vw-iw)/2,oy=(vh-ih)/2;
+  Object.assign($('homeBg').style,{left:ox+'px',top:oy+'px',width:iw+'px',height:ih+'px'});
+  for(const id in HOT){const r=HOT[id];Object.assign($(id).style,{left:(ox+r[0]*s)+'px',top:(oy+r[1]*s)+'px',width:(r[2]*s)+'px',height:(r[3]*s)+'px'})}
 }
 addEventListener('resize',layoutHome);
 function plain(){$('overlay').classList.remove('home','art');$('homeBlur').hidden=true;for(const id in HOT)$(id).style.cssText='';$('homeBg').hidden=true;$('ovT').hidden=false;$('homeB').hidden=true}
@@ -1148,7 +1153,7 @@ function plain(){$('overlay').classList.remove('home','art');$('homeBlur').hidde
 function homeScreen(){
   state='ready';rivals=[];mpWon=false;
   const bad=$('homeBg').dataset.bad;
-  $('overlay').classList.add('home');$('overlay').classList.remove('art');$('homeBlur').hidden=!!bad;$('homeBg').hidden=!!bad;$('ovT').hidden=!bad;$('ovT').textContent='SPACE RUMBLE';
+  $('overlay').classList.add('home');$('overlay').classList.toggle('art',!bad);$('homeBlur').hidden=!!bad;$('homeBg').hidden=!!bad;$('ovT').hidden=!bad;$('ovT').textContent='SPACE RUMBLE';
   $('ovS').hidden=true;$('res').hidden=true;$('gap').hidden=true;$('ovP').hidden=true;$('pick').hidden=true;$('chg').hidden=true;$('homeB').hidden=true;
   $('go').hidden=false;$('go').textContent='출격';$('mpB').hidden=false;$('rankB').hidden=false;
   $('overlay').hidden=false;layoutHome();
@@ -1326,7 +1331,7 @@ function mpResult(){
     const b=document.createElement('span');b.textContent=Number(q.t).toFixed(2)+'초';
     d.append(a,b);box.appendChild(d)});
   plain();$('ovT').textContent=mpWon?'WIN!':'GAME OVER';$('ovS').hidden=false;$('ovS').textContent=mp.myT.toFixed(2)+'초';
-  $('ovP').hidden=true;box.hidden=false;$('gap').hidden=true;$('reg').hidden=true;$('regMsg').hidden=true;$('pick').hidden=true;$('chg').hidden=true;
+  $('ovP').hidden=true;box.hidden=false;$('gap').hidden=true;$('pick').hidden=true;$('chg').hidden=true;
   $('rankB').hidden=true;$('mpB').hidden=true;$('go').hidden=false;$('go').textContent='방으로 돌아가기';
   setTimeout(()=>{if(mp.on&&state==='over')$('overlay').hidden=false},900);
 }

@@ -197,6 +197,79 @@ service cloud.firestore {
         && tkAcct().last == request.time && request.resource.data.score == tkAcct().lastScore;
     }
 
+    // ═════════════════ 스페이스럼블 (2026-12-12~ 오션·탱크럼블과 같은 시즌제, 기록은 따로) ═════════════════
+    //  컬렉션은 모두 sp_ 로 시작: sp_profiles · sp_names · sp_accounts · sp_passes · sp_burned · sp_best_sN · sp_war_sN_F
+    //  기록 = 버틴 시간(1/100초 단위 정수, 상한 1시간 = 360000). 나머지 규칙은 탱크럼블과 똑같다. 클라이언트: sky/slb.js
+    match /sp_profiles/{uid} {
+      allow read: if anyUser() && request.auth.uid == uid;
+      allow create, update: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'flag', 'faction'])
+        && okName(request.resource.data.name) && okFlag(request.resource.data.flag) && okFac(request.resource.data)
+        && getAfter(/databases/$(database)/documents/sp_names/$(nameKey(request.resource.data.name))).data.uid == uid;
+    }
+    match /sp_names/{key} {
+      allow read: if true;
+      allow create: if storeUser() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid && okName(key)
+        && nameKey(getAfter(/databases/$(database)/documents/sp_profiles/$(request.auth.uid)).data.name) == key;
+      allow delete: if storeUser() && resource.data.uid == request.auth.uid
+        && (!existsAfter(/databases/$(database)/documents/sp_profiles/$(request.auth.uid))
+            || nameKey(getAfter(/databases/$(database)/documents/sp_profiles/$(request.auth.uid)).data.name) != key);
+    }
+    match /sp_passes/{id} {
+      allow read: if anyUser() && id.matches('^' + request.auth.uid + '_s[0-9]+$');
+      allow write: if false;
+    }
+    match /sp_burned/{sub} { allow read, write: if false; }
+    function spPaid(uid) { return exists(/databases/$(database)/documents/sp_passes/$(uid + sfx())); }
+    function spBurnedBase() {
+      return exists(/databases/$(database)/documents/sp_burned/$(providerSub()))
+        ? get(/databases/$(database)/documents/sp_burned/$(providerSub())).data.freeUsed : 0;
+    }
+    function spScore(s) { return s is int && s > 0 && s <= 360000; }
+    match /sp_accounts/{uid} {
+      allow read: if anyUser() && request.auth.uid == uid;
+      allow create: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.last == request.time && spScore(request.resource.data.lastScore)
+        && request.resource.data.freeUsed == spBurnedBase() + (spPaid(uid) ? 0 : 1)
+        && request.resource.data.freeUsed <= 3;
+      allow update: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.last == request.time && spScore(request.resource.data.lastScore)
+        && request.time > resource.data.last + duration.value(20, 's')
+        && request.resource.data.freeUsed == resource.data.freeUsed + (spPaid(uid) ? 0 : 1)
+        && request.resource.data.freeUsed <= 3;
+    }
+    function spAcct() { return getAfter(/databases/$(database)/documents/sp_accounts/$(request.auth.uid)).data; }
+    function spProf() { return getAfter(/databases/$(database)/documents/sp_profiles/$(request.auth.uid)).data; }
+    match /{col}/{uid} {
+      allow read: if col.matches('^sp_best_s[0-9]+$');
+      allow create: if col == 'sp_best' + sfx() && storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'flag', 'faction', 'score', 'total', 'plays', 'date'])
+        && request.resource.data.uid == uid && okDate(request.resource.data)
+        && request.resource.data.name == spProf().name && request.resource.data.flag == spProf().flag && request.resource.data.faction == spProf().faction
+        && request.resource.data.score == spAcct().lastScore && spAcct().last == request.time
+        && request.resource.data.total == spAcct().lastScore && request.resource.data.plays == 1;
+      allow update: if col == 'sp_best' + sfx() && storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'flag', 'faction', 'score', 'total', 'plays', 'date'])
+        && request.resource.data.uid == uid && okDate(request.resource.data)
+        && request.resource.data.name == spProf().name && request.resource.data.flag == spProf().flag && request.resource.data.faction == spProf().faction
+        && spAcct().last == request.time
+        && request.resource.data.score == (spAcct().lastScore > resource.data.score ? spAcct().lastScore : resource.data.score)
+        && request.resource.data.total == resource.data.total + spAcct().lastScore
+        && request.resource.data.plays == resource.data.plays + 1;
+    }
+    match /{col}/{id} {
+      allow read: if col.matches('^sp_war_s[0-9]+_[1-3]$');
+      allow create: if col.matches('^sp_war' + sfx() + '_[1-3]$') && storeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'score', 'faction', 'date'])
+        && request.resource.data.uid == request.auth.uid && okDate(request.resource.data)
+        && okFac(request.resource.data) && col == 'sp_war' + sfx() + '_' + string(request.resource.data.faction)
+        && request.resource.data.faction == spProf().faction
+        && spAcct().last == request.time && request.resource.data.score == spAcct().lastScore;
+    }
+
     // ═════════════════ 스페이스·탱크 (2차 합본 — 지금 그대로) ═════════════════
     function okNameOld(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 12; }
     function okFlagOld(d) { return d.flag is string && d.flag.size() <= 3; }
