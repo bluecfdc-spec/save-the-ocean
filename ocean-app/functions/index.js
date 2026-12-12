@@ -129,7 +129,64 @@ exports.tankDeleteMe = onCall(OPTS, async req => {
   for (let n = 1; n <= seasonOf(Date.now()); n++) batch.delete(db.collection('tk_best_s' + n).doc(uid));
   await batch.commit();
   // 같은 Firebase 프로젝트라 오션럼블도 같은 로그인 계정을 쓴다 → 오션럼블 기록이 없을 때만 로그인 계정까지 지운다
-  const [op, oa] = await Promise.all([db.collection('profiles').doc(uid).get(), db.collection('accounts').doc(uid).get()]);
-  if (!op.exists && !oa.exists) await admin.auth().deleteUser(uid);
+  const [op, oa, sp, sa] = await Promise.all([db.collection('profiles').doc(uid).get(), db.collection('accounts').doc(uid).get(), db.collection('sp_profiles').doc(uid).get(), db.collection('sp_accounts').doc(uid).get()]);
+  if (!op.exists && !oa.exists && !sp.exists && !sa.exists) await admin.auth().deleteUser(uid);   // 오션·스페이스럼블 기록도 없을 때만
+  return { ok: true };
+});
+
+// ═════════════ 스페이스럼블 (2026-12-12) — 탱크럼블과 같은 일, 스페이스럼블 기록(sp_ 컬렉션)만 ═════════════
+//  · spaceClaimPass : RevenueCat 'space_season_pass' 결제 확인 → sp_passes/{uid}_s{시즌}
+//  · spaceDeleteMe  : 스페이스럼블 닉네임·프로필·시즌 기록 지움 + 무료 횟수만 sp_burned 에 남김 (오션·탱크럼블 기록이 없으면 로그인 계정도 지움)
+const SPACE_PRODUCT = 'space_season_pass';
+exports.spaceClaimPass = onCall({ ...OPTS, secrets: [RC_SECRET] }, async req => {
+  const uid = storeUser(req).uid, now = seasonOf(Date.now());
+  const res = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(uid), {
+    headers: { authorization: 'Bearer ' + RC_SECRET.value(), 'content-type': 'application/json' }
+  });
+  if (!res.ok) throw new HttpsError('unavailable', 'RevenueCat ' + res.status);
+  const sub = (await res.json()).subscriber || {};
+  const list = (sub.non_subscriptions && sub.non_subscriptions[SPACE_PRODUCT]) || [];
+  const granted = [];
+  for (const tx of list) {
+    const at = Date.parse(tx.purchase_date); if (!at || tx.refunded_at) continue;
+    const n = seasonOf(at); if (n < 1) continue;
+    const txId = String(tx.store_transaction_id || tx.id);
+    const txRef = db.collection('sp_pass_tx').doc(txId.replace(/[\/.]/g, '_'));
+    const ref = db.collection('sp_passes').doc(uid + '_s' + n);
+    await db.runTransaction(async t => {
+      const old = await t.get(txRef);
+      if (old.exists && old.data().uid !== uid) return;
+      t.set(txRef, { uid, season: n, store: tx.store || '', at: admin.firestore.Timestamp.fromMillis(at) });
+      t.set(ref, { season: n, txId, at: admin.firestore.Timestamp.fromMillis(at) }, { merge: true });
+    });
+    granted.push(n);
+  }
+  const pass = granted.includes(now) || (await db.collection('sp_passes').doc(uid + '_s' + now).get()).exists;
+  return { season: now, pass, granted };
+});
+
+exports.spaceDeleteMe = onCall(OPTS, async req => {
+  const a = storeUser(req), uid = a.uid;
+  const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
+  const acct = await db.collection('sp_accounts').doc(uid).get();
+  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const batch = db.batch();
+  if (sub) {
+    const bRef = db.collection('sp_burned').doc(String(sub));
+    const b = await bRef.get();
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+  }
+  const prof = await db.collection('sp_profiles').doc(uid).get();
+  if (prof.exists && prof.data().name) {
+    const nRef = db.collection('sp_names').doc(String(prof.data().name).toLowerCase());
+    const n = await nRef.get(); if (n.exists && n.data().uid === uid) batch.delete(nRef);
+  }
+  batch.delete(db.collection('sp_profiles').doc(uid));
+  batch.delete(db.collection('sp_accounts').doc(uid));
+  for (let n = 1; n <= seasonOf(Date.now()); n++) batch.delete(db.collection('sp_best_s' + n).doc(uid));
+  await batch.commit();
+  // 같은 Firebase 프로젝트라 오션·탱크럼블도 같은 로그인 계정을 쓴다 → 그쪽 기록이 없을 때만 로그인 계정까지 지운다
+  const r = await Promise.all(['profiles', 'accounts', 'tk_profiles', 'tk_accounts'].map(c => db.collection(c).doc(uid).get()));
+  if (r.every(d => !d.exists)) await admin.auth().deleteUser(uid);
   return { ok: true };
 });

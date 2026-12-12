@@ -26,7 +26,7 @@
   const secSum = c => Math.round(Number(c || 0) / 100).toLocaleString('en-US');         // 누적 시간 → '1,234'
   LB.sec = sec; LB.secSum = secSum;
   LB.t = t; LB.num = num;
-  // ── 세력 · 국기 (탱크럼블 그림) ──
+  // ── 세력 · 국기 ──
   LB.FACTIONS = [
     { id: 1, key: 'surge', name: '서지', color: '#4fd8ff', icon: 'assets/emb_surge_on.png' },
     { id: 2, key: 'gale', name: '게일', color: '#c58bff', icon: 'assets/emb_gale_on.png' },
@@ -47,7 +47,7 @@
   try {
     const cfg = window.DG_FIREBASE || window.FIREBASE_CONFIG || {};
     if (cfg.apiKey && cfg.projectId && window.firebase) {
-      const app = firebase.apps.find(a => a.name === 'dg') || firebase.initializeApp(cfg, 'dg');
+      const app = firebase.apps.find(a => a.name === '[DEFAULT]') || firebase.initializeApp(cfg);   // 기본 앱 = 순위판·로그인(save-the-ocean). 멀티플레이는 'ss' 앱
       db = app.firestore();
       try { db.settings({ experimentalAutoDetectLongPolling: true, useFetchStreams: false, merge: true }); } catch (e) {}
       LB.ready = true;
