@@ -124,6 +124,79 @@ service cloud.firestore {
         && stamped(request.resource.data);
     }
 
+    // ═════════════════ 탱크럼블 (2026-12-12~ 오션럼블과 같은 시즌제, 기록은 따로) ═════════════════
+    //  컬렉션은 모두 tk_ 로 시작: tk_profiles · tk_names · tk_accounts · tk_passes · tk_burned · tk_best_sN · tk_war_sN_F
+    //  시즌·닉네임·무료 3회·20초·이용권 규칙은 위 오션럼블과 똑같다 (점수 상한만 100만). 클라이언트: tank/tlb.js
+    match /tk_profiles/{uid} {
+      allow read: if anyUser() && request.auth.uid == uid;
+      allow create, update: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'flag', 'faction'])
+        && okName(request.resource.data.name) && okFlag(request.resource.data.flag) && okFac(request.resource.data)
+        && getAfter(/databases/$(database)/documents/tk_names/$(nameKey(request.resource.data.name))).data.uid == uid;
+    }
+    match /tk_names/{key} {
+      allow read: if true;
+      allow create: if storeUser() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid && okName(key)
+        && nameKey(getAfter(/databases/$(database)/documents/tk_profiles/$(request.auth.uid)).data.name) == key;
+      allow delete: if storeUser() && resource.data.uid == request.auth.uid
+        && (!existsAfter(/databases/$(database)/documents/tk_profiles/$(request.auth.uid))
+            || nameKey(getAfter(/databases/$(database)/documents/tk_profiles/$(request.auth.uid)).data.name) != key);
+    }
+    match /tk_passes/{id} {
+      allow read: if anyUser() && id.matches('^' + request.auth.uid + '_s[0-9]+$');
+      allow write: if false;
+    }
+    match /tk_burned/{sub} { allow read, write: if false; }
+    function tkPaid(uid) { return exists(/databases/$(database)/documents/tk_passes/$(uid + sfx())); }
+    function tkBurnedBase() {
+      return exists(/databases/$(database)/documents/tk_burned/$(providerSub()))
+        ? get(/databases/$(database)/documents/tk_burned/$(providerSub())).data.freeUsed : 0;
+    }
+    function tkScore(s) { return s is int && s > 0 && s <= 1000000; }
+    match /tk_accounts/{uid} {
+      allow read: if anyUser() && request.auth.uid == uid;
+      allow create: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.last == request.time && tkScore(request.resource.data.lastScore)
+        && request.resource.data.freeUsed == tkBurnedBase() + (tkPaid(uid) ? 0 : 1)
+        && request.resource.data.freeUsed <= 3;
+      allow update: if storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.last == request.time && tkScore(request.resource.data.lastScore)
+        && request.time > resource.data.last + duration.value(20, 's')
+        && request.resource.data.freeUsed == resource.data.freeUsed + (tkPaid(uid) ? 0 : 1)
+        && request.resource.data.freeUsed <= 3;
+    }
+    function tkAcct() { return getAfter(/databases/$(database)/documents/tk_accounts/$(request.auth.uid)).data; }
+    function tkProf() { return getAfter(/databases/$(database)/documents/tk_profiles/$(request.auth.uid)).data; }
+    match /{col}/{uid} {
+      allow read: if col.matches('^tk_best_s[0-9]+$');
+      allow create: if col == 'tk_best' + sfx() && storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'flag', 'faction', 'score', 'total', 'plays', 'date'])
+        && request.resource.data.uid == uid && okDate(request.resource.data)
+        && request.resource.data.name == tkProf().name && request.resource.data.flag == tkProf().flag && request.resource.data.faction == tkProf().faction
+        && request.resource.data.score == tkAcct().lastScore && tkAcct().last == request.time
+        && request.resource.data.total == tkAcct().lastScore && request.resource.data.plays == 1;
+      allow update: if col == 'tk_best' + sfx() && storeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'flag', 'faction', 'score', 'total', 'plays', 'date'])
+        && request.resource.data.uid == uid && okDate(request.resource.data)
+        && request.resource.data.name == tkProf().name && request.resource.data.flag == tkProf().flag && request.resource.data.faction == tkProf().faction
+        && tkAcct().last == request.time
+        && request.resource.data.score == (tkAcct().lastScore > resource.data.score ? tkAcct().lastScore : resource.data.score)
+        && request.resource.data.total == resource.data.total + tkAcct().lastScore
+        && request.resource.data.plays == resource.data.plays + 1;
+    }
+    match /{col}/{id} {
+      allow read: if col.matches('^tk_war_s[0-9]+_[1-3]$');
+      allow create: if col.matches('^tk_war' + sfx() + '_[1-3]$') && storeUser()
+        && request.resource.data.keys().hasOnly(['uid', 'score', 'faction', 'date'])
+        && request.resource.data.uid == request.auth.uid && okDate(request.resource.data)
+        && okFac(request.resource.data) && col == 'tk_war' + sfx() + '_' + string(request.resource.data.faction)
+        && request.resource.data.faction == tkProf().faction
+        && tkAcct().last == request.time && request.resource.data.score == tkAcct().lastScore;
+    }
+
     // ═════════════════ 스페이스·탱크 (2차 합본 — 지금 그대로) ═════════════════
     function okNameOld(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 12; }
     function okFlagOld(d) { return d.flag is string && d.flag.size() <= 3; }

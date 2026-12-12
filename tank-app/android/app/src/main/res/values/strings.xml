@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tank Rumble</string>
+    <string name="title_activity_main">Tank Rumble</string>
+    <string name="package_name">com.divinegenesis.tankrumble</string>
+    <string name="custom_url_scheme">com.divinegenesis.tankrumble</string>
+</resources>

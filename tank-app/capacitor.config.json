@@ -1,0 +1,35 @@
+{
+  "appId": "com.divinegenesis.tankrumble",
+  "appName": "Tank Rumble",
+  "webDir": "www",
+  "backgroundColor": "#120d08",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#120d08"
+  },
+  "android": {
+    "backgroundColor": "#120d08",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#120d08",
+      "showSpinner": false,
+      "launchShowDuration": 1200
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#120d08"
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "apple.com",
+        "google.com"
+      ]
+    }
+  }
+}

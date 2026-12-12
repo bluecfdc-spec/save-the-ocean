@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* 시험판도 새 버전이 올라오면 저절로 새로 열기 */
-(function () { var BUILD = '185'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
+(function () { var BUILD = '186'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -83,6 +83,52 @@
   @keyframes tshine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
   @keyframes tglow { 0%, 100% { filter: drop-shadow(0 6px 8px rgba(0,0,0,.7)); } 50% { filter: drop-shadow(0 6px 8px rgba(0,0,0,.7)) drop-shadow(0 0 12px rgba(255,205,80,.8)); } }
   #tutExit { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 8px; z-index: 50; border-style: solid; border-color: transparent; border-width: 8px 20px; border-image: url(assets/v2/plate_iron.png?v=1) 30 50 fill / 8px 20px stretch; background: none; color: #fff; font: 20px 'Black Han Sans', sans-serif; padding: 2px 4px; text-shadow: 0 2px 0 #000; filter: drop-shadow(0 4px 6px rgba(0,0,0,.7)); }
+  /* 순위판 · 기록 올리기 · 내 정보 (2026-12-12, 오션럼블과 같은 방식) */
+  .lbbox { text-align: left; font-size: 18px; }
+  .lbbox .lb-head { font-family: 'Black Han Sans', sans-serif; color: #ffd451; text-align: center; padding: 6px 0 4px; font-size: 17px; }
+  .lbbox .note { padding: 10px 4px; text-align: center; color: #e8e0c8; font-size: 17px; }
+  .lbbox ul.lb { list-style: none; margin: 0; padding: 0; }
+  .lbbox ul.lb li { display: grid; grid-template-columns: 40px 1fr auto auto; gap: 6px; align-items: center; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .lbbox ul.lb li.me { background: rgba(255,212,81,.16); }
+  .lbbox .lb-rank { font-family: 'Black Han Sans', sans-serif; color: #ffd451; } .lbbox .lb-score { font-family: 'Black Han Sans', sans-serif; } .lbbox .lb-date { font-size: 13px; color: #9fb3c8; }
+  .lbbox .lb-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lbbox .fdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .flag { width: 22px; height: 16px; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .lbbox .lb-me { margin: 6px 0 4px; padding: 7px 8px; border-radius: 8px; background: rgba(255,212,81,.12); font-size: 16px; } .lbbox .lb-me.none { color: #cfc6ab; text-align: center; } .lbbox .lb-me b { color: #ffd451; font-weight: 400; }
+  .lbbox .hall-h { font-family: 'Black Han Sans', sans-serif; color: #ffd451; text-align: center; padding: 6px 0; } .lbbox .hall-ic { width: 18px; height: 18px; vertical-align: -3px; }
+  .war-row { display: grid; grid-template-columns: 28px 70px 1fr auto; gap: 6px; align-items: center; padding: 8px 2px; } .war-row img { width: 26px; height: 26px; } .war-row b { color: var(--fc); font-weight: 400; font-family: 'Black Han Sans', sans-serif; }
+  .war-bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; } .war-bar i { display: block; height: 100%; background: var(--fc); box-shadow: 0 0 8px var(--fc); }
+  .war-n { font-family: 'Black Han Sans', sans-serif; text-align: right; } .war-n small { display: block; font: 12px 'Do Hyeon', sans-serif; color: #9fb3c8; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(92vw, 420px); }
+  .tabs button { border: 1px solid rgba(214,170,70,.6); background: rgba(0,0,0,.55); color: #e8e0c8; font: 17px 'Black Han Sans', sans-serif; padding: 7px 2px; border-radius: 9px; }
+  .tabs button.on { background: linear-gradient(#ffd451, #c48a12); color: #2c1800; }
+  #rank .ranklist { max-height: 52vh; }
+  .profline { display: inline-flex; align-items: center; gap: 7px; font: 19px 'Do Hyeon', sans-serif; color: #fff; }
+  .profline b { font-family: 'Black Han Sans', sans-serif; font-weight: 400; color: #ffe9a8; } .pf-fac { display: inline-flex; align-items: center; gap: 3px; color: var(--fc); } .pf-fac img { width: 22px; height: 22px; }
+  .profline.tap { border: 1px solid rgba(214,170,70,.5); background: rgba(0,0,0,.5); border-radius: 10px; padding: 5px 12px; } .profline.tap i { font-style: normal; color: #cfc6ab; }
+  .regrow { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 0; }
+  .mini { border: 1px solid rgba(214,170,70,.6); background: rgba(0,0,0,.55); color: #e8e0c8; font: 15px 'Do Hyeon', sans-serif; padding: 5px 10px; border-radius: 8px; }
+  .mini.del { color: #ff9a8a; border-color: rgba(255,120,100,.5); }
+  #recordMsg { font: 19px 'Do Hyeon', sans-serif; color: #ffe9a8; min-height: 20px; max-width: min(92vw, 420px); }
+  #regNote { font: 16px 'Do Hyeon', sans-serif; color: #cfc6ab; max-width: min(92vw, 420px); }
+  .btn.reg { font-size: 23px; letter-spacing: 0; padding: 6px 0; }
+  .btn.login { border-image: none; border: 0; border-radius: 12px; padding: 12px 0; font: 21px -apple-system, 'Do Hyeon', sans-serif; letter-spacing: 0; text-shadow: none; }
+  .btn.login.apple { background: #fff; color: #000; } .btn.login.google { background: #fff; color: #3c4043; box-shadow: 0 0 0 1px #dadce0; }
+  .btn:disabled { filter: grayscale(.7) brightness(.7); }
+  #profile { background: rgba(4,4,2,.86); justify-content: center; z-index: 60; }
+  .pbox { width: min(94vw, 440px); max-height: 92vh; overflow-y: auto; background: linear-gradient(160deg, #2c2414, #120e07); border: 2px solid #d6aa46; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; text-align: left; box-sizing: border-box; }
+  .pbox h3 { margin: 0; text-align: center; font-size: 28px; color: #ffd451; font-weight: 400; }
+  .pbox label { font: 16px 'Do Hyeon', sans-serif; color: #cfc6ab; margin-top: 4px; }
+  .pbox input { font: 22px 'Do Hyeon', sans-serif; padding: 9px 12px; border-radius: 10px; border: 2px solid #d6aa46; background: rgba(0,0,0,.6); color: #fff; user-select: text; -webkit-user-select: text; }
+  #profErr { font: 15px 'Do Hyeon', sans-serif; color: #ff8a7a; }
+  .flaggrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-height: 150px; overflow-y: auto; }
+  .flaggrid button, .facgrid button { border: 2px solid transparent; background: rgba(255,255,255,.08); border-radius: 8px; padding: 5px 0; } .flaggrid .flag { width: 30px; height: 22px; }
+  .flaggrid button.on, .facgrid button.on { border-color: #ffd451; background: rgba(255,212,81,.22); }
+  .facgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .facgrid button { color: var(--fc); font: 19px 'Black Han Sans', sans-serif; display: flex; align-items: center; justify-content: center; gap: 5px; } .facgrid img { width: 28px; height: 28px; }
+  #profStat { font: 16px 'Do Hyeon', sans-serif; color: #ffe9a8; text-align: center; }
+  .row2b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; } .row2b .btn { width: auto; font-size: 22px; padding: 4px 0; } .row2b .mini { width: auto; }
+  #toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; transition: .25s; z-index: 80; max-width: 88vw; background: rgba(0,0,0,.88); border: 1px solid #d6aa46; color: #fff; font: 17px 'Do Hyeon', sans-serif; padding: 10px 16px; border-radius: 12px; pointer-events: none; text-align: center; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -98,7 +144,10 @@
   <div class="row2"><button id="go" class="btn go">출격!</button><button id="rankBtn" class="btn iron">🏆 순위</button></div>
 </div>
 
-<div id="rank" class="ov hidden"><h3>🏆 탱크럼블 TOP 10</h3><div id="rankList" class="ranklist">불러오는 중…</div><button id="rankBack" class="btn iron" style="width:min(92vw,420px)">뒤로</button></div>
+<div id="rank" class="ov hidden"><h3>🏆 탱크럼블 순위</h3>
+  <button id="rankProf" class="profline tap" style="display:none"></button>
+  <div id="rankTabs" class="tabs"><button data-tab="top" class="on">시즌 TOP 10</button><button data-tab="war">점령전</button><button data-tab="hall">명예의 전당</button></div>
+  <div id="rankList" class="ranklist lbbox">불러오는 중…</div><button id="rankBack" class="btn iron" style="width:min(92vw,420px)">뒤로</button></div>
 
 <div id="cards" class="ov hidden"><h3>강화 카드 — 하나 고르세요</h3><div id="cardList"></div></div>
 
@@ -108,15 +157,31 @@
   <div id="endB">+2,000</div>
   <div id="endTime"></div>
   <div id="endScore">점수 0</div>
-  <div id="sub" class="sub" style="display:none"><input id="subName" maxlength="12" placeholder="이름"><button id="subBtn" class="btn">점수 등록</button></div>
-  <div id="subMsg"></div>
-  <div id="endRank" class="ranklist" style="display:none;max-height:30vh"></div>
+  <div id="recordMsg"></div>
+  <div class="regrow"><div id="profLine" class="profline"></div><button id="profEdit" class="mini" style="display:none">내 정보</button></div>
+  <button id="regBtn" class="btn reg" style="display:none">🎖 기록 올리기</button>
+  <button id="loginBtn" class="btn login" style="display:none">로그인</button>
+  <div id="regNote"></div>
+  <div id="endRank" class="ranklist lbbox" style="max-height:30vh"></div>
   <button id="endBtn" class="btn">다시 하기</button>
 </div>
+
+<div id="profile" class="ov hidden"><div class="pbox">
+  <h3>내 정보</h3>
+  <label>닉네임 (2~8자, 한글·영어·숫자)</label><input id="profName" maxlength="8" autocomplete="off" placeholder="닉네임">
+  <div id="profErr" style="display:none"></div>
+  <label>국기</label><div id="flagGrid" class="flaggrid"></div>
+  <label>세력 — 언제든 바꿀 수 있어요</label><div id="facGrid" class="facgrid"></div>
+  <div id="profStat"></div>
+  <div class="row2b"><button id="profCancel" class="btn iron">취소</button><button id="profOk" class="btn">저장</button></div>
+  <div class="row2b"><button id="passRestore" class="mini" style="display:none">구매 복원</button><button id="acctDelete" class="mini del" style="display:none">계정 삭제</button></div>
+</div></div>
+<div id="toast"></div>
 
 <script>/* 블록을 끌 때 화면이 같이 밀리지 않게 */ document.addEventListener('touchmove', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('touchstart', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', function (e) { e.preventDefault(); });</script>
 <script src="sfx.js?v=43"></script>
 <script src="next.js?v=93"></script>
-<script src="rank.js?v=2"></script>
+<script src="tlb.js?v=1"></script>
+<script src="tui.js?v=1"></script>
 </body>
 </html>
