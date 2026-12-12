@@ -44,7 +44,7 @@
   const SURFACE_FRAC = 158 / BG_H;      // 배경 안에서 수면(군함 흘수선) 위치
   const SEABED_FRAC = 1000 / BG_H;      // 해저 시작 위치 (대략)
   const MAX_BOMBS = 5;
-  const MAX_HP = 100, HIT_DMG = 25;     // 어뢰 4방 = 침몰
+  const MAX_HP = 100, HIT_DMG = 100;    // 목숨 하나: 어뢰 1방 = 침몰 (2026-12-12, 예전 25 = 4방)
   const SHIP_W = 59;
   const SUB_W = 46;
   const BOMB_W = 17;
