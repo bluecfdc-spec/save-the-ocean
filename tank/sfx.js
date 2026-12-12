@@ -4,7 +4,7 @@
 */
 window.SFX = (function () {
   'use strict';
-  var ctx = null, master, sfx, bgm, muted = false, ambient = null, sweepNode = null, engine = null;
+  var ctx = null, master, sfx, bgm, muted = false, bgmMuted = false, sfxMuted = false, ambient = null, sweepNode = null, engine = null;
   // iOS 무음 스위치 우회 + 첫 터치에 오디오 깨우기
   var silentEl = null, unmuted = false;
   function iosUnmute() {
@@ -22,8 +22,8 @@ window.SFX = (function () {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ctx.destination);
-    sfx = ctx.createGain(); sfx.gain.value = 1; sfx.connect(master);
-    bgm = ctx.createGain(); bgm.gain.value = 1; bgm.connect(master);
+    sfx = ctx.createGain(); sfx.gain.value = sfxMuted ? 0 : 1; sfx.connect(master);
+    bgm = ctx.createGain(); bgm.gain.value = bgmMuted ? 0 : 1; bgm.connect(master);
     return true;
   }
   function noise(sec) { var n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
@@ -47,7 +47,7 @@ window.SFX = (function () {
     bgmOn = true; bgmHold = false; sting = false; stopMusic();
     if (!bgmEl) { bgmEl = new Audio('assets/music/tank_loop.mp3?v=1'); bgmEl.loop = true; bgmEl.volume = BGM_VOL; bgmEl.setAttribute('playsinline', ''); bgmEl.preload = 'auto'; }
     if (resEl) { resEl.pause(); resEl = null; }
-    bgmEl.muted = muted; var p = bgmEl.play(); if (p && p.catch) p.catch(function () { });
+    bgmEl.muted = mm(); var p = bgmEl.play(); if (p && p.catch) p.catch(function () { });
   };
   S.bgmStop = function () { bgmOn = false; if (bgmEl) bgmEl.pause(); };
   var sting = false;
@@ -60,7 +60,7 @@ window.SFX = (function () {
   function musicOn(win) { return cur && cur.win === win; }
   function playMusic(win, onend) {
     if (!ensure() || !MBUF[win ? 'win' : 'lose']) return false; revive(); stopMusic();
-    var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = MBUF[win ? 'win' : 'lose']; g.gain.value = 0.75; src.connect(g); g.connect(master);
+    var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = MBUF[win ? 'win' : 'lose']; g.gain.value = 0.75; src.connect(g); g.connect(bgm);
     var me = { src: src, win: win }; cur = me; src.onended = function () { if (cur === me) cur = null; if (onend) onend(); }; src.start(); return true;
   }
   S.stingMusic = function (win) {
@@ -71,7 +71,7 @@ window.SFX = (function () {
   S.stingMusicEl = function (win) {                                  // 교전 결과: 전선을 밀면 승리 음악, 밀리면 패배 음악 한 번 → 끝나면 배경음악 다시
     if (resPlaying(win)) return; if (resEl) resEl.pause(); clearInterval(duckT);
     if (bgmEl) bgmEl.pause(); sting = true;
-    resEl = new Audio('assets/music/' + (win ? 'win' : 'lose') + '.mp3?v=1'); resEl._win = win; resEl.volume = 0.7; resEl.muted = muted; resEl.setAttribute('playsinline', '');
+    resEl = new Audio('assets/music/' + (win ? 'win' : 'lose') + '.mp3?v=1'); resEl._win = win; resEl.volume = 0.7; resEl.muted = mm(); resEl.setAttribute('playsinline', '');
     resEl.onended = function () { sting = false; if (bgmOn && !bgmHold) S.bgmStart(); };
     var p = resEl.play(); if (p && p.catch) p.catch(function () { sting = false; });
   };
@@ -84,10 +84,14 @@ window.SFX = (function () {
     if (musicOn(win)) { var c0 = cur; c0.src.onended = function () { if (cur === c0) cur = null; sting = false; bgmHold = false; }; return; }   /* 같은 음악이 이미 나오는 중이면 이어서 */
     if (playMusic(win, function () { sting = false; bgmHold = false; })) return;   /* 승리·패배 화면: 바로 음악 */
     if (resPlaying(win)) { resEl.onended = function () { sting = false; bgmHold = false; }; return; }
-    setTimeout(function () { if (!bgmHold) return; if (resEl) resEl.pause(); resEl = new Audio('assets/music/' + (win ? 'win' : 'lose') + '.mp3?v=1'); resEl.volume = 0.7; resEl.muted = muted; resEl.setAttribute('playsinline', ''); resEl.onended = function () { bgmHold = false; }; var p = resEl.play(); if (p && p.catch) p.catch(function () { }); }, 2400);
+    setTimeout(function () { if (!bgmHold) return; if (resEl) resEl.pause(); resEl = new Audio('assets/music/' + (win ? 'win' : 'lose') + '.mp3?v=1'); resEl.volume = 0.7; resEl.muted = mm(); resEl.setAttribute('playsinline', ''); resEl.onended = function () { bgmHold = false; }; var p = resEl.play(); if (p && p.catch) p.catch(function () { }); }, 2400);
   };
   document.addEventListener('pointerdown', function () { if (bgmHold || sting) return; if (!bgmOn) S.bgmStart(); else if (bgmEl && bgmEl.paused) S.bgmStart(); }, { passive: true });
   document.addEventListener('visibilitychange', function () { if (!bgmEl) return; if (document.hidden) { bgmEl.pause(); if (resEl) resEl.pause(); } else if (sting && resEl) { var ps = resEl.play(); if (ps && ps.catch) ps.catch(function () { }); } else if (bgmOn && !bgmHold) { var p = bgmEl.play(); if (p && p.catch) p.catch(function () { }); } });
+  function mm() { return muted || bgmMuted; }   /* v187: 음악 끄기 버튼 */
+  S.setBgmMuted = function (m) { bgmMuted = !!m; if (bgm) bgm.gain.value = m ? 0 : 1; if (bgmEl) bgmEl.muted = mm(); if (resEl) resEl.muted = mm(); };
+  S.setSfxMuted = function (m) { sfxMuted = !!m; if (sfx) sfx.gain.value = m ? 0 : 1; };
+  S.isBgmMuted = function () { return bgmMuted; }; S.isSfxMuted = function () { return sfxMuted; };
   S.mute = function (on) { muted = on; if (master) master.gain.value = on ? 0 : 0.9; if (bgmEl) bgmEl.muted = on; if (resEl) resEl.muted = on; };
   S.click = function () { if (!ensure()) return; tone('square', 900, 700, 0.06, 0.08); };
   S.rotate = function () {                                         // 블록 회전: 짧은 '휙' + 딸깍 두 번

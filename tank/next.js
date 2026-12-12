@@ -78,7 +78,7 @@
     ring(cx, cy, S * 0.4, S * 1.5, 'rgba(160,230,255,', 320, 4);
     burst(cx, cy, 10, ['#ffffff', '#bff4ff', '#ffe066'], 3.5, 3, 0, 380);
     sfx('rotate'); if (!G.tut) checkFit(); }
-  function start() { freshScreen();
+  function start() { freshScreen(); document.body.classList.add('ingame'); document.body.classList.remove('playing'); quitArm(false);
     var efs = ['surge', 'gale', 'solar'].filter(function (f) { return f !== fac; });
     G = { score: 0, shown: 0, scoreAt: 0, kc: 0, kcAt: 0, kcMax: 0, combo: 0, moves: 0, kills: 0, fac: fac, efac: efs[rnd(2)], board: [], tank: { x: 4, y: 9, fx: 4, fy: 9, path: [], at: 0, trail: [] },
       tray: [newPiece(), newPiece(), newPiece()], en: [], dying: [], items: {}, loot: {}, planes: [], fx: [], parts: [], shots: [], shells: [], drag: null, over: false, banner: null, shake: 0, boostUntil: 0, charge: 0, chargeAt: 0 };
@@ -99,7 +99,7 @@
     G.en.forEach(function (e) { if (e.enterTo == null) return; e.r = Math.min(e.enterTo, e.r + dt / 650); if (e.r >= e.enterTo) { e.parked = e.enterTo === EROWS - 1; e.queued = !e.parked; } });
   }
   function openingEnd(t) {                                    // 첫 발사 = 게임 시작
-    G.opening = null; G.t0 = t; G.spawnAt = t + 4200;
+    G.opening = null; G.t0 = t; G.spawnAt = t + 4200; document.body.classList.add('playing');
     G.en.forEach(function (e) { delete e.enterTo; e.queued = false; if (e.parked) e.reloadAt = t + RELOAD; });
     var g0 = G; setTimeout(function () { if (G === g0 && !G.over) banner('6초 안에 또 격파하면 콤보 누적!', '#ffe066'); }, 1900);
     if (rotN < 3) setTimeout(function () { if (G === g0 && !G.over) banner('블록을 톡 누르면 돌아가요', '#bfe9ff'); }, 4200);   // 아직 안 돌려 본 사람에게만
@@ -424,12 +424,12 @@
     over();
   }
   function canTankMove() { var t = G.tank; return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var x = t.x + d[0], y = t.y + d[1]; return x >= 0 && x < COLS && y >= 0 && y < ROWS && !G.board[y][x]; }); }
-  function over() {
-    G.over = true; G.endSec = gsec(); sfx('bad');
+  function over(quit) {
+    G.over = true; G.endSec = gsec(); sfx('bad'); document.body.classList.remove('playing'); quitArm(false);
     if (!G.tut && G.endSec >= 5) { if (G.endSec > (G.prevBest || 0)) { LUCK.streak = 0; LUCK.best = Math.floor(G.endSec); } else LUCK.streak++; LUCK.plays++;   // 몰래 돕기: 연패 세기
       try { localStorage.setItem('tank_lose_streak', LUCK.streak); localStorage.setItem('tank_plays', LUCK.plays); } catch (e) { } }
     var nb = G.score > best; if (nb) { best = G.score; try { localStorage.setItem('tank_easy_best2', best); } catch (e) { } }
-    banner('놓을 곳이 없다!', '#ff6a5a');
+    banner(quit ? '백기! 게임 포기' : '놓을 곳이 없다!', '#ff6a5a');
     // 마지막 연출: 전장의 적 탱크가 일제히 나를 조준·발사 → 내 탱크 폭파 (적이 없으면 서너 대가 한꺼번에 몰려옴)
     var t = now(), tk = G.tank, enter = 0;
     if (!G.en.length) { var cols = []; for (var x = 0; x < COLS; x++) cols.push(x); cols.sort(function () { return Math.random() - 0.5; });
@@ -1260,7 +1260,7 @@
   $('go').addEventListener('click', function () { $('title').classList.add('hidden'); sfx('bgmStart'); sfx('go'); start(); });
   if ($('tutBtn')) $('tutBtn').addEventListener('click', function () { $('title').classList.add('hidden'); sfx('bgmStart'); startTut(); });
   if ($('tutExit')) $('tutExit').addEventListener('click', tutExit);
-  function showEnd(nb) {
+  function showEnd(nb) { document.body.classList.remove('ingame');
     var e = $('end'); e.classList.toggle('lose', !nb);
     $('endT').textContent = nb ? 'NEW BEST!' : 'GAME OVER';
     $('endS').textContent = '적 탱크 ' + G.kills + '대 격파';
@@ -1277,6 +1277,17 @@
     e.classList.remove('hidden');
     try { if (window.TR_RANK) TR_RANK.onEnd(G.score, G.fac); } catch (er) { }
   }
+  // v187: 게임 중 버튼 — 백기(게임 포기, 두 번 눌러 확인) · 배경음악 · 효과음 (오션럼블과 같은 방식)
+  var quitT = 0;
+  function quitArm(on) { var b = $('quitBtn'); if (!b) return; clearTimeout(quitT); b.classList.toggle('armed', !!on); if (on) quitT = setTimeout(function () { b.classList.remove('armed'); }, 2000); }
+  if ($('quitBtn')) $('quitBtn').addEventListener('click', function (e) { e.stopPropagation(); if (!G || G.over || G.opening) return;
+    if ($('quitBtn').classList.contains('armed')) { quitArm(false); over(true); return; }
+    quitArm(true); sfx('click'); banner('한 번 더 누르면 게임을 포기해요', '#ff9a8a'); });
+  function applyBgm(m) { if (window.SFX && SFX.setBgmMuted) SFX.setBgmMuted(m); if ($('bgmBtn')) $('bgmBtn').classList.toggle('off', m); try { localStorage.setItem('tank_bgm_muted', m ? '1' : '0'); } catch (e) { } }
+  function applySfx(m) { if (window.SFX && SFX.setSfxMuted) SFX.setSfxMuted(m); if ($('sfxBtn')) $('sfxBtn').classList.toggle('off', m); try { localStorage.setItem('tank_sfx_muted', m ? '1' : '0'); } catch (e) { } }
+  try { applyBgm(localStorage.getItem('tank_bgm_muted') === '1'); applySfx(localStorage.getItem('tank_sfx_muted') === '1'); } catch (e) { }
+  if ($('bgmBtn')) $('bgmBtn').addEventListener('click', function (e) { e.stopPropagation(); applyBgm(!(window.SFX && SFX.isBgmMuted && SFX.isBgmMuted())); });
+  if ($('sfxBtn')) $('sfxBtn').addEventListener('click', function (e) { e.stopPropagation(); var m = !(window.SFX && SFX.isSfxMuted && SFX.isSfxMuted()); applySfx(m); if (!m) sfx('click'); });
   $('endBtn').addEventListener('click', function () { $('end').classList.add('hidden'); sfx('bgmStart'); sfx('go'); start(); });
   window.__next = { cell: function (x, y) { return { x: bx(x) + S / 2, y: by(y) + S / 2 }; }, slot: slotRect, get: function () { return G; }, start: start, place: place, canPlace: canPlace, piece: newPiece, luck: function () { return LUCK; }, advance: advance, lineCheck: lineCheck, lure: lureLines, pickup: pickup, useMark: useMark, fire: function (n, p) { fire(n || 1, p); }, skill: function (f) { useMark(now(), f); }, err: function () { return LERR; }, callPlane: callPlane, over: over };
 })();

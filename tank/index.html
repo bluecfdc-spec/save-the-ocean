@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* 시험판도 새 버전이 올라오면 저절로 새로 열기 */
-(function () { var BUILD = '186'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
+(function () { var BUILD = '187'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -129,10 +129,21 @@
   .row2b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; } .row2b .btn { width: auto; font-size: 22px; padding: 4px 0; } .row2b .mini { width: auto; }
   #toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; transition: .25s; z-index: 80; max-width: 88vw; background: rgba(0,0,0,.88); border: 1px solid #d6aa46; color: #fff; font: 17px 'Do Hyeon', sans-serif; padding: 10px 16px; border-radius: 12px; pointer-events: none; text-align: center; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* v187: 게임 중 버튼 (백기 · 배경음악 · 효과음) — 점수판 바로 아래 오른쪽 */
+  #hudBtns { position: fixed; top: 60px; right: 8px; z-index: 20; display: none; gap: 6px; }
+  body.ingame #hudBtns { display: flex; }
+  #hudBtns button { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid #8a6a2c; background: radial-gradient(circle at 35% 30%, #5a4a32, #241a10 75%); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,230,160,.25); position: relative; opacity: .9; }
+  #hudBtns button:active { transform: scale(.9); }
+  #hudBtns button.off { opacity: .55; }
+  #hudBtns button.off::after { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 3px; margin-top: -1.5px; background: #ff4a3a; border-radius: 2px; transform: rotate(-40deg); }
+  #quitBtn { display: none; }
+  body.playing #quitBtn { display: block; }
+  #quitBtn.armed { background: #c0392b; border-color: #ffb3a8; box-shadow: 0 0 12px #ff5a4a; opacity: 1; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="hudBtns"><button id="quitBtn" aria-label="게임 포기">🏳️</button><button id="bgmBtn" aria-label="배경음악 켜기/끄기">🎵</button><button id="sfxBtn" aria-label="효과음 켜기/끄기">🔊</button></div>
 
 <div id="title" class="ov">
   <div class="pick">당신의 세력을 선택하세요</div>
@@ -179,8 +190,8 @@
 <div id="toast"></div>
 
 <script>/* 블록을 끌 때 화면이 같이 밀리지 않게 */ document.addEventListener('touchmove', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('touchstart', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', function (e) { e.preventDefault(); });</script>
-<script src="sfx.js?v=43"></script>
-<script src="next.js?v=93"></script>
+<script src="sfx.js?v=44"></script>
+<script src="next.js?v=94"></script>
 <script src="tlb.js?v=1"></script>
 <script src="tui.js?v=1"></script>
 </body>
