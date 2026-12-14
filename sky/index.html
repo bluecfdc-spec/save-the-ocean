@@ -31,6 +31,12 @@ img{max-width:100%}
 <script src="../common/firebase-config.js?v=1"></script>
 <script src="slb.js?v=61"></script>
 <script src="sui.js?v=61"></script>
+<script>/* 점령전 지도 설정 (warmap.js) — 우주 전장. 세력 줄을 누르면 내 세력이 바뀐다 */
+window.WARMAP_CFG={kind:'sky',bg:'assets/war_bg.jpg?v=1',big:'assets/war_ship.png?v=1',base:30000,
+  fmt:function(n){return LB.secSum(n)+'초'},
+  mine:function(){var f=LB.facByKey(localStorage.getItem('tank_fac')||'solar');return f?f.id:3},
+  onPick:function(k){var b=document.getElementById('flag-'+k);if(b)b.click()}};</script>
+<script src="warmap.js?v=1"></script>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap">
 <style>
@@ -334,6 +340,42 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important;font-size:0!important;
   z-index:2;-webkit-tap-highlight-color:transparent}
 #overlay.home.art #go:active,#overlay.home.art #mpB:active,#overlay.home.art #rankB:active{background:rgba(120,220,255,.25)!important}
+/* BUILD 62: 시작·끝 화면을 오션럼블과 같은 구성으로 — 위에 타이틀, START, 3칸 게시판(점령전 지도 warmap.js) */
+#overlay{--iw:min(100vw,480px)}
+#overlay .sp,#overlay .credit{display:none}
+#overlay.home.hm{position:fixed;inset:0;z-index:6;justify-content:flex-start;gap:8px;padding:0 12px max(6px,env(safe-area-inset-bottom));background:#05030f!important;overflow:hidden}
+#overlay.home.hm::before{content:"";position:absolute;inset:-30px;background:url(assets/title_bg.jpg?v=44) center top/cover;filter:blur(20px) brightness(.55);z-index:0}
+#overlay.home.hm::after{content:"";position:absolute;left:50%;top:0;width:var(--iw);height:calc(var(--iw)*1.5);transform:translateX(-50%);z-index:0;background:linear-gradient(to bottom,rgba(5,3,15,0) 40%,#05030f 78%),url(assets/title_bg.jpg?v=44) center top/100% auto no-repeat;-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}
+#overlay.home.hm>*{position:relative;z-index:1}
+#overlay.home.hm .sp{display:block;flex:0 0 calc(var(--iw)*.6)}
+#overlay.home.hm .credit{display:block;flex:0 0 auto;font:11px system-ui,sans-serif;color:#7f93a8}
+#ovBtns{display:flex;gap:8px;justify-content:center;width:min(100%,440px);flex:0 0 auto}
+#ovBtns button{margin:0!important;min-width:0!important;flex:1 1 0;padding:13px 6px!important;font-size:17px!important}
+#overlay.home.hm #ovBtns #go{flex:0 0 min(64%,270px);width:auto!important;padding:15px 6px!important;font-size:24px!important;letter-spacing:.08em}
+#overlay.home.hm #mpB{width:min(64%,270px)!important;height:auto!important;min-height:0!important;line-height:1.2!important;padding:9px 6px!important;font-size:15px!important;border:1.5px solid var(--amber)!important;border-radius:10px!important;background:rgba(58,36,8,.9)!important;box-shadow:none!important;flex:0 0 auto}
+#overlay.ov{position:fixed;inset:0;z-index:6;justify-content:flex-start;gap:6px;padding:max(14px,env(safe-area-inset-top)) 12px max(6px,env(safe-area-inset-bottom))}
+#overlay.ov #ovP{font-size:15px}
+.rtabs{font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;width:min(100%,440px);flex:1 1 0;min-height:0;display:flex;flex-direction:column;background:rgba(6,8,24,.9);border:2px solid #4db8ff;border-radius:14px;overflow:hidden;box-sizing:border-box;text-align:left}
+.rtabs[hidden]{display:none}
+#overlay.ov .rtabs{min-height:250px}
+.rtabs .tabbar{display:flex;flex:0 0 auto;gap:5px;padding:6px 6px 0;background:rgba(0,0,0,.3);border-bottom:2px solid var(--tabc,#35c7ff)}
+.rtabs .tabbar button{--c:#35c7ff;flex:1 1 0;min-width:0;border:1.5px solid var(--c);border-bottom:0;border-radius:10px 10px 0 0;padding:9px 2px 8px;margin-top:4px;background:rgba(255,255,255,.05);color:var(--c);font:800 12px var(--display);white-space:nowrap;overflow:hidden;cursor:pointer}
+.rtabs .tabbar button[data-tab="top"]{--c:#c58bff}.rtabs .tabbar button[data-tab="hall"]{--c:#ffd24a}
+.rtabs .tabbar button.on{margin-top:0;padding-top:11px;background:var(--c);color:#061626;box-shadow:0 -2px 10px -2px var(--c)}
+.rtabs .pane{flex:1 1 0;min-height:0;padding:6px 10px;display:none;flex-direction:column;justify-content:center;overflow:hidden;box-sizing:border-box}
+.rtabs .pane.on{display:flex}
+.rtabs .pane.lbbox{justify-content:flex-start;overflow-y:auto}
+.rtabs .lbbox ul.lb li{padding:5px 2px}.rtabs .lbbox .lb-head,.rtabs .lbbox .hall-h{padding:3px 0}.rtabs .lbbox .lb-me{margin:5px 0 2px;padding:6px 10px}
+.war-title{font-size:13px;color:#a9c3da;text-align:center;padding-bottom:4px}
+.war-map{display:block;margin:0 auto;border-radius:10px;border:1px solid rgba(120,200,255,.45);background:#05030f}
+.war-rows{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+.rtabs .war-row{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 2px;border:1.5px solid transparent;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;grid-template-columns:none}
+.rtabs .war-row:active{transform:scale(.96)}
+.rtabs .war-row.mine{border-color:var(--fc);background:rgba(255,255,255,.08);box-shadow:0 0 10px -2px var(--fc)}
+.rtabs .war-row>img{width:clamp(30px,10vw,44px);height:clamp(30px,10vw,44px);filter:drop-shadow(0 0 5px var(--fc));flex:0 0 auto}
+.wr-txt{display:grid;justify-items:start;line-height:1.2;text-align:left}
+.wr-txt b{font:800 14px var(--display)}.wr-txt .pct{font:800 15px var(--display);color:#fff}.wr-txt .pts{font-size:12px;color:#9fb3c8}
+.war-note{font-size:13px;line-height:1.35;color:#cfe6ff;text-align:center;padding:5px 0 0}
 </style>
 
 </head>
@@ -355,6 +397,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <div id="mark" hidden></div>
   </div>
   <div id="overlay">
+    <div class="sp"></div>
     <div id="homeBlur"></div>
     <img id="homeBg" src="assets/start.jpg?v=59" alt="" onerror="this.dataset.bad=1;this.hidden=true;if(window.__home)window.__home()">
     <h1 id="ovT">SPACE RUMBLE</h1>
@@ -373,17 +416,21 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <div id="flags" role="group" aria-label="세력 선택"></div>
       <p id="facDesc" class="fd"></p>
     </div>
-    <button id="go" type="button">출격</button>
-    <button id="mpB" type="button">멀티플레이</button>
-    <button id="chg" type="button" hidden>세력 바꾸기</button>
     <div id="res" hidden></div>
-    <button id="rankB" type="button">스코어보드</button>
-    <button id="homeB" type="button" hidden>처음으로</button>
-
+    <div id="ovBtns"><button id="go" type="button">출격</button><button id="chg" type="button" hidden>세력 바꾸기</button><button id="homeB" type="button" hidden>처음으로</button></div>
+    <button id="rankProf" class="profline tap" type="button" style="display:none"></button>
+    <div class="rtabs" id="rtabs">
+      <div class="tabbar"><button type="button" class="on" data-tab="war">⚔️ 점령전</button><button type="button" data-tab="top">🏆 시즌 TOP 10</button><button type="button" data-tab="hall">👑 명예의 전당</button></div>
+      <div class="pane on" data-pane="war"></div>
+      <div class="pane lbbox" data-pane="top"><div class="note">불러오는 중…</div></div>
+      <div class="pane lbbox" data-pane="hall"></div>
+    </div>
+    <button id="mpB" type="button">멀티플레이</button>
+    <button id="rankB" type="button" hidden>스코어보드</button>
+    <div class="credit">Made with AI</div>
   </div>
   <div id="board" hidden>
     <header><h2>SCOREBOARD</h2><button id="bClose" type="button">닫기</button></header>
-    <button id="rankProf" class="profline tap" type="button" style="display:none"></button>
     <div id="rankTabs" class="tabs" role="tablist"><button type="button" data-tab="top" class="on">시즌 TOP 10</button><button type="button" data-tab="war">점령전</button><button type="button" data-tab="hall">명예의 전당</button></div>
     <div id="rankList" class="lbbox"></div>
   </div>
@@ -425,7 +472,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 <script>
 // 새 버전 확인: 브라우저(특히 카톡 안 브라우저)가 예전 페이지를 저장해 두고 보여주는 것을 막는다
-(function(){var VER='61';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+(function(){var VER='62';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   t=(t||'').trim();if(t&&t!==VER&&location.search.indexOf('v='+t)<0){var q=new URLSearchParams(location.search);q.set('v',t);location.replace(location.pathname+'?'+q.toString())}}).catch(function(){})}catch(e){}})();
 (function(){
 const $=id=>document.getElementById(id);
@@ -634,8 +681,8 @@ function die(){
     $('ovT').textContent='GAME OVER';$('ovS').hidden=false;$('ovS').textContent=fin.toFixed(2)+'초';
     $('ovP').innerHTML=(rec?'<em>신기록!</em><br>':'')+'최고 기록 '+best.toFixed(2)+'초';
     hideGap();try{showRank(fin)}catch(e){}
-    plain();$('ovP').hidden=false;$('res').hidden=true;$('pick').hidden=true;$('chg').hidden=false;$('go').hidden=false;$('go').textContent='바로 시작';
-    $('rankB').hidden=false;$('mpB').hidden=true;$('homeB').hidden=false;$('homeB').textContent='처음으로';$('overlay').hidden=false},650);
+    plain();$('ovP').hidden=false;$('res').hidden=true;$('pick').hidden=true;$('chg').hidden=true;$('go').hidden=false;$('go').textContent='다시 하기';
+    $('rankB').hidden=true;$('mpB').hidden=true;$('homeB').hidden=false;$('homeB').textContent='처음으로';$('overlay').classList.add('ov');$('overlay').hidden=false;rtShow(true)},650);
 }
 
 // ───── 도트 FX (오션 럼블 방식, FX_도트효과_이식가이드.md) ─────
@@ -1094,7 +1141,7 @@ function pause(){
     $('ovP').textContent='잠시 멈췄습니다.';$('pick').hidden=true;$('chg').hidden=true;
     hideGap();$('go').textContent='계속';$('overlay').hidden=false}
 }
-$('go').addEventListener('click',()=>{if(state==='count')return;if(state==='paused'){state='play';$('overlay').hidden=true;Music.resume()}else if(mp.on){$('overlay').hidden=true;showRoom()}else if($('overlay').classList.contains('home'))showPick();else start()});
+$('go').addEventListener('click',()=>{if(state==='count')return;if(state==='paused'){state='play';$('overlay').hidden=true;Music.resume()}else if(mp.on){$('overlay').hidden=true;showRoom()}else start()});
 $('pause').addEventListener('click',pause);
 $('chg').addEventListener('click',showPick);
 $('homeB').addEventListener('click',homeScreen);
@@ -1170,6 +1217,21 @@ function renderWar(el){   // 점령전: 이번 시즌 세력별 누적 시간
   });
 }
 $('rankTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)});
+// BUILD 62: 시작·끝 화면의 3칸 게시판 (오션럼블과 같은 구성). 점령전 지도는 warmap.js
+const RT=$('rtabs'),TABC={war:'#35c7ff',top:'#c58bff',hall:'#ffd24a'};
+function rtTab(name){
+  RT.dataset.tab=name;RT.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
+  RT.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.dataset.pane===name));RT.querySelector('.tabbar').style.setProperty('--tabc',TABC[name]);
+  const el=RT.querySelector('[data-pane="'+name+'"]');
+  if(!SLB||!window.WARMAP){if(name!=='war')el.innerHTML='<div class="note">순위판에 연결하지 못했어요.</div>';return}
+  if(name==='war')WARMAP.repaint();
+  else if(name==='top')Promise.all([SLB.top(10),SLB.me()]).then(r=>SLB.renderList(el,r[0],r[1]));
+  else SLB.renderSeasons(el);
+}
+function rtShow(on){RT.hidden=!on;if(on){rtTab('war');if(window.WARMAP)WARMAP.refresh()}}
+function facHint(){return FAC[flag].name+' · '+FAC[flag].skill+' — '+FAC[flag].desc}
+if(window.WARMAP){WARMAP_CFG.hint=facHint;WARMAP.mount(RT.querySelector('[data-pane="war"]'))}
+RT.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)rtTab(b.dataset.tab)});
 $('rankB').addEventListener('click',()=>{$('board').hidden=false;setTab('top')});
 $('bClose').addEventListener('click',()=>{$('board').hidden=true});
 // 죽었을 때: 이번 시즌 몇 등 기록인지 (읽기 1건) + 등록은 앱에서
@@ -1205,15 +1267,15 @@ function layoutHome(){
   for(const id in HOT){const r=HOT[id];Object.assign($(id).style,{left:(ox+r[0]*s)+'px',top:(oy+r[1]*s)+'px',width:(r[2]*s)+'px',height:(r[3]*s)+'px'})}
 }
 addEventListener('resize',layoutHome);
-function plain(){$('overlay').classList.remove('home','art');$('homeBlur').hidden=true;for(const id in HOT)$(id).style.cssText='';$('homeBg').hidden=true;$('ovT').hidden=false;$('homeB').hidden=true}
+function plain(){$('overlay').classList.remove('home','art','hm','ov');rtShow(false);$('homeBlur').hidden=true;for(const id in HOT)$(id).style.cssText='';$('homeBg').hidden=true;$('ovT').hidden=false;$('homeB').hidden=true}
 // 첫 화면: 시작 그림 위에 큰 버튼 세 개 (출격 / 멀티플레이 / 스코어보드)
 function homeScreen(){
   state='ready';rivals=[];mpWon=false;
-  const bad=$('homeBg').dataset.bad;
-  $('overlay').classList.add('home');$('overlay').classList.toggle('art',!bad);$('homeBlur').hidden=!!bad;$('homeBg').hidden=!!bad;$('ovT').hidden=!bad;$('ovT').textContent='SPACE RUMBLE';
+  $('overlay').classList.remove('art','ov');$('overlay').classList.add('home','hm');$('homeBlur').hidden=true;$('homeBg').hidden=true;$('ovT').hidden=true;
+  for(const id in HOT)$(id).style.cssText='';
   $('ovS').hidden=true;$('res').hidden=true;hideGap();$('ovP').hidden=true;$('pick').hidden=true;$('chg').hidden=true;$('homeB').hidden=true;
-  $('go').hidden=false;$('go').textContent='출격';$('mpB').hidden=false;$('rankB').hidden=false;
-  $('overlay').hidden=false;layoutHome();
+  $('go').hidden=false;$('go').textContent='START';$('mpB').hidden=false;$('rankB').hidden=true;
+  $('overlay').hidden=false;rtShow(true);
 }
 // 국기 고르기: 국기를 고른 뒤 출격 버튼으로 시작
 function showPick(){

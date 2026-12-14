@@ -8,7 +8,7 @@ const keepVendor = fs.existsSync(path.join(WWW, 'vendor')) ? fs.mkdtempSync(path
 if (keepVendor) fs.renameSync(path.join(WWW, 'vendor'), path.join(keepVendor, 'vendor'));
 fs.rmSync(WWW, { recursive: true, force: true }); fs.mkdirSync(WWW);
 if (keepVendor) { fs.renameSync(path.join(keepVendor, 'vendor'), path.join(WWW, 'vendor')); fs.rmSync(keepVendor, { recursive: true }); }
-for (const f of ['next.js', 'sfx.js', 'tlb.js', 'tui.js']) fs.copyFileSync(path.join(TANK, f), path.join(WWW, f));
+for (const f of ['next.js', 'sfx.js', 'tlb.js', 'tui.js', 'warmap.js']) fs.copyFileSync(path.join(TANK, f), path.join(WWW, f));
 fs.copyFileSync(path.join(ROOT, 'auth.js'), path.join(WWW, 'auth.js'));
 fs.copyFileSync(path.join(ROOT, 'common', 'firebase-config.js'), path.join(WWW, 'firebase-config.js'));
 for (const d of ['v2', 'music', 'sfx']) fs.cpSync(path.join(TANK, 'assets', d), path.join(WWW, 'assets', d), { recursive: true });
