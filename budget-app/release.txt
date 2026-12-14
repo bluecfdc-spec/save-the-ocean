@@ -1,1 +1,1 @@
-2026-12-14 TestFlight 4차
+2026-12-14 TestFlight 5차 (Xcode 26)
