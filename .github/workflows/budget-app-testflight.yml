@@ -22,12 +22,12 @@ jobs:
     timeout-minutes: 45
     defaults: { run: { working-directory: budget-app } }
     env:
-      ASC_KEY_ID: ${{ vars.OCEAN_ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ vars.OCEAN_ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ vars.OCEAN_ASC_KEY_ID || secrets.RUMBLE_ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.OCEAN_ASC_ISSUER_ID || secrets.RUMBLE_ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: 열쇠 확인
-        env: { P8: "${{ secrets.OCEAN_ASC_KEY_P8 }}" }
+        env: { P8: "${{ secrets.OCEAN_ASC_KEY_P8 || secrets.RUMBLE_ASC_KEY_P8 }}" }
         run: |
           [ -n "$P8" ] || { echo "::error::[열쇠없음] 시크릿 OCEAN_ASC_KEY_P8 이 없습니다 (App Store Connect API 키)"; exit 1; }
           [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] || { echo "::error::[열쇠없음] 변수 OCEAN_ASC_KEY_ID / OCEAN_ASC_ISSUER_ID 가 비어 있습니다"; exit 1; }
