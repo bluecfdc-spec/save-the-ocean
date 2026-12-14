@@ -200,7 +200,43 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
     const ph=m.placeholder?`<p class="bd-ph">🕓 새 달이 시작됐어요. 이번 달 내역은 아직 반영 전이라 지출이 0으로 보여요.</p>`:"";
     $(root,"#bd-living").innerHTML=nav+ph+wallet(m.living,m,"living");
     $(root,"#bd-allowance").innerHTML=wallet(m.allowance,m,"allowance");
-    renderAcc();renderCards();
+    renderAcc();renderCards();renderReport();
+  }
+
+  // ───── 월별 리포트 ─────
+  // 달마다(21일~다음 달 20일) 항목별 지출을 권장액과 막대로 비교하고, 생활비·용돈 각각의 결과와 둘을 합친 총 결과(+남김 / −초과)를 보여 준다.
+  // 따로 저장하는 값 없이 budget_data 의 달별 숫자와 메움·카드 기록에서 바로 계산한다.
+  const fillsOf=(m,wid)=>((m[wid]||{}).fills||[]).concat(FILLS.concat(ADDS).filter(f=>f.month===m.key&&f.wallet===wid));
+  const cardMonthSum=ym=>cardNames().reduce((n,c)=>{const a=(CACC[ym]||{})[c]||{};return n+(Number(a.base)||0)+cardTx().filter(t=>t.card===c).map(t=>cardPart(t,ym)).filter(x=>x&&x.at>(Number(a.since)||0)).reduce((k,x)=>k+x.amount,0)},0);
+  function renderReport(){
+    const el=$(root,"#bd-report");if(!el||!DATA)return;
+    const ms=DATA.months,today=todayStr();
+    if(st.ri==null){let i=-1;ms.forEach((m,k)=>{if(m.end<today)i=k});st.ri=i<0?ms.length-1:i}
+    st.ri=Math.max(0,Math.min(ms.length-1,st.ri));
+    const m=ms[st.ri],prev=ms[st.ri-1],past=m.end<today;
+    const stat=wid=>{const w=m[wid]||{rows:[]},pw=prev&&prev[wid];
+      const rec=w.rows.reduce((n,r)=>n+(r.rec||0),0),spent=w.rows.reduce((n,r)=>n+(r.spent||0),0),carry=(w.carry||[]).reduce((n,c)=>n+(Number(c.amount)||0),0);
+      const filled=fillsOf(m,wid).reduce((n,f)=>n+(Number(f.amount)||0),0),pSpent=pw?pw.rows.reduce((n,r)=>n+(r.spent||0),0):null;
+      return {w,pw,rec,spent,carry,filled,net:rec+carry-spent,pSpent}};
+    const L=stat("living"),A=stat("allowance"),tot=L.net+A.net;
+    const dlt=v=>v>0?`<span class="up">▲ ${num(v)}</span>`:v<0?`<span class="dn">▼ ${num(-v)}</span>`:`<span class="eq">–</span>`;
+    const res=(v,un="")=>v<0?`<b class="over">−${num(-v)}${un}</b>`:`<b class="ok">+${num(v)}${un}</b>`;
+    const word=v=>v<0?won(-v)+" 초과":won(v)+" 남김";
+    const bars=S=>S.w.rows.filter(r=>(r.rec||0)||(r.spent||0)).map(r=>{const rec=r.rec||0,sp=r.spent||0,mx=Math.max(rec,sp)*1.15||1,pr=S.pw&&S.pw.rows.find(x=>x.name===r.name);
+      return`<div class="bd-rbar${sp>rec?" o":""}"><div class="l"><b>${r.icon?esc(r.icon)+" ":""}${esc(r.name)}</b><span>${num(sp)} / ${num(rec)}${pr?" "+dlt(sp-(pr.spent||0)):""}</span></div><div class="t"><i style="width:${(sp/mx*100).toFixed(1)}%"></i>${rec?`<em style="left:${(rec/mx*100).toFixed(1)}%"></em>`:""}</div></div>`}).join("");
+    const box=(S,title)=>`<div class="bd-rbox"><h3>${title} <small>검은 선이 권장액${S.pw?" · ▲▼ 지난달 대비":""}</small></h3>${bars(S)}
+        <div class="bd-rsum"><span>지출 ${num(S.spent)} / 권장 ${num(S.rec)}${S.carry?` <small>이월 ${S.carry<0?"−":"+"}${num(Math.abs(S.carry))}</small>`:""}${S.pSpent!=null?` <small>지난달보다 ${S.spent-S.pSpent>0?"+":"−"}${num(Math.abs(S.spent-S.pSpent))}</small>`:""}</span>${res(S.net)}</div></div>`;
+    const codes={};for(const wid of ["living","allowance"])for(const f of fillsOf(m,wid)){const c=f.code||"추가 금액";codes[c]=(codes[c]||0)+(Number(f.amount)||0)}
+    const filledAll=L.filled+A.filled,card=cardMonthSum(m.key),mo=Number(m.key.slice(5));
+    const chips=[filledAll?`메운 돈 ${num(filledAll)} (${Object.keys(codes).map(esc).join("·")})`:"메운 돈 없음",`${mo}월 사용 카드값 ${num(card)}`];
+    if(past&&m.living&&m.living.balance!=null)chips.push(`마감 잔액 생활비 ${num(m.living.balance)}${m.allowance&&m.allowance.balance!=null?" · 용돈 "+num(m.allowance.balance):""}`);
+    el.innerHTML=`<div class="bd-h"><h2>월별 리포트</h2><small>${past?"마감":"진행 중 · "+esc(m.asOf||today)+" 기준"}</small></div>
+      <div class="mon bd-mon"><button type="button" class="btn" data-act="r-prev" aria-label="이전 달"${st.ri<=0?" disabled":""}>‹</button><b>${md(m.start)} ~ ${md(m.end)}</b><button type="button" class="btn" data-act="r-next" aria-label="다음 달"${st.ri>=ms.length-1?" disabled":""}>›</button></div>
+      ${m.placeholder?`<p class="bd-ph">🕓 이 달 내역은 아직 반영 전이에요.</p>`:""}
+      <div class="bd-rsay ${tot<0?"neg":""}"><span>생활비 ${word(L.net)} · 용돈 ${word(A.net)}</span><b>합쳐서 ${tot<0?"−":"+"}${won(Math.abs(tot))}</b><small>${tot<0?"권장보다 더 쓴 달":"권장 안에서 쓴 달"}${past?"":" (아직 진행 중)"}</small></div>
+      ${box(L,"생활비")}${box(A,"용돈")}
+      <div class="bd-rtot"><div><span>생활비</span>${res(L.net)}</div><div><span>용돈</span>${res(A.net)}</div><div class="t"><span>토탈</span>${res(tot,"원")}</div></div>
+      <div class="bd-rchips">${chips.map(c=>`<span>${c}</span>`).join("")}</div>`;
   }
 
   // ───── 신용카드 (다음 달 낼 카드값) ─────
@@ -271,7 +307,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
 
   window.initBudget=async function(el){
     root=el;
-    el.innerHTML=`<section class="bd" id="bd-assets"></section><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section><section class="bd" id="bd-cards"></section><section class="bd" id="bd-acc"></section>
+    el.innerHTML=`<section class="bd" id="bd-assets"></section><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section><section class="bd" id="bd-cards"></section><section class="bd" id="bd-acc"></section><section class="bd" id="bd-report"></section>
       <p class="note">숫자는 Claude가 내역을 분석할 때마다 갱신합니다. 홍균·시뇽 둘만 볼 수 있어요.</p>`;
     try{
       // 로그인이 확인된 뒤에 Firestore 에서 읽는다 (로그인 전에는 권한이 없어 읽히지 않음)
@@ -305,6 +341,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
       if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=b.dataset.act==="card-reset"?"전부 0으로?":"0으로?";b.classList.add("del");return}
       const now=Date.now(),cards={};for(const c of (b.dataset.act==="card-reset"?cardNames():[b.dataset.code]))cards[c]={base:0,since:now};
       cardSave(cards).then(renderCards);renderCards()});
+    el.addEventListener("click",e=>{const b=e.target.closest("button[data-act=r-prev],button[data-act=r-next]");if(!b)return;st.ri+=b.dataset.act==="r-prev"?-1:1;renderReport()});
     el.addEventListener("click",e=>{const b=e.target.closest("button[data-act=c-prev],button[data-act=c-next]");if(!b)return;st.cym=addYm(st.cym,b.dataset.act==="c-prev"?-1:1);renderCards()});
     el.addEventListener("focusin",e=>{if(e.target.dataset&&/^(acc|card)-amt$/.test(e.target.dataset.act||""))e.target.select()});
     el.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&/^(acc|card)-amt$/.test(e.target.dataset.act||""))e.target.blur()});

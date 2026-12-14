@@ -193,3 +193,35 @@ em.bd-plus{font-style:normal;color:var(--c-game);font-weight:700}
 .bd-cardsum b{font-size:26px}
 .bd-accm td b{font-weight:700}
 .bd-cardsum span small{display:block;margin-left:0}
+/* 월별 리포트 */
+.bd-rsay{background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px;margin:8px 0;display:grid;gap:2px}
+.bd-rsay span{font-size:13px;opacity:.85}
+.bd-rsay b{font-family:var(--f-display);font-weight:400;font-size:26px;font-variant-numeric:tabular-nums;color:var(--c-game)}
+.bd-rsay.neg b{color:var(--late)}
+.bd-rsay small{font-size:11.5px;opacity:.7}
+.bd-rbox{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.bd-rbox h3{font-size:14px;margin:0 0 4px}
+.bd-rbox h3 small{font-weight:400;font-size:11px;color:var(--muted);margin-left:4px}
+.bd-rbar{margin:9px 0}
+.bd-rbar .l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bd-rbar .l b{font-weight:600}
+.bd-rbar .l span{white-space:nowrap}
+.bd-rbar .t{position:relative;height:12px;background:var(--line);border-radius:99px;margin-top:3px;overflow:hidden}
+.bd-rbar .t i{position:absolute;left:0;top:0;height:100%;border-radius:99px;background:var(--c-game)}
+.bd-rbar.o .t i{background:var(--late)}
+.bd-rbar .t em{position:absolute;top:0;width:2px;height:100%;background:var(--ink)}
+#bd-report .up{color:var(--late);font-weight:700}
+#bd-report .dn{color:var(--c-game);font-weight:700}
+#bd-report .eq{color:var(--muted)}
+#bd-report b.over{color:var(--late)}
+#bd-report b.ok{color:var(--c-game)}
+.bd-rsum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding-top:8px;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.bd-rsum small{color:var(--muted);font-size:11px;margin-left:4px}
+.bd-rsum b{font-size:16px;white-space:nowrap}
+.bd-rtot{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:8px}
+.bd-rtot div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.bd-rtot span{display:block;font-size:11.5px;color:var(--muted)}
+.bd-rtot b{font-size:clamp(14px,4.2vw,19px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-rtot .t{border:2px solid var(--ink)}
+.bd-rchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bd-rchips span{font-size:12px;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-variant-numeric:tabular-nums}
