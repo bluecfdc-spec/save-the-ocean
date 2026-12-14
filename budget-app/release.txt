@@ -1,1 +1,1 @@
-2026-12-14 TestFlight 5차 (Xcode 26)
+2026-12-14 TestFlight 6차 (아이콘 C안)
