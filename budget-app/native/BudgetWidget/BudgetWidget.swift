@@ -1,13 +1,46 @@
 import WidgetKit
 import SwiftUI
+import Security
 
 // 크림이네 가계부 위젯 3종
 //  A "오늘 쓸 돈"(작은) · B "남은 돈"(작은) · C "한눈에"(넓은)
 // 숫자는 (1) 앱이 열릴 때 넘겨 준 요약, (2) 위젯이 직접 서버에서 받아 온 요약(genesis_tasks/budget_widget) 중 새것을 쓴다.
 
-let appGroup = "group.com.divinegenesis.creambudget"
 let apiKey = "AIzaSyCdIocQUaG3_A50SZ5I18XJdg8yt92tadA"   // Firebase iOS 앱 키 (앱에 들어가는 공개 식별값)
 let appBundle = "com.divinegenesis.creambudget"
+
+// 앱과 위젯이 같이 쓰는 저장 칸 — 키체인 공유 그룹. (App Group 과 달리 개발자 사이트에서 따로 만들 것이 없다)
+enum Shared {
+    static let service = "com.divinegenesis.creambudget.shared"
+    static var group: String? {
+        guard let p = Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String, !p.isEmpty else { return nil }
+        return p + service
+    }
+    static func base(_ key: String) -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: service,
+                                kSecAttrAccount as String: key]
+        if let g = group { q[kSecAttrAccessGroup as String] = g }
+        return q
+    }
+    static func set(_ key: String, _ value: String) {
+        let q = base(key)
+        SecItemDelete(q as CFDictionary)
+        var a = q
+        a[kSecValueData as String] = Data(value.utf8)
+        a[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(a as CFDictionary, nil)
+    }
+    static func get(_ key: String) -> String? {
+        var q = base(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+    static func remove(_ key: String) { SecItemDelete(base(key) as CFDictionary) }
+}
 
 struct Wallet: Codable {
     var left: Int = 0
@@ -27,22 +60,19 @@ struct Summary: Codable {
 }
 
 enum Store {
-    static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
-
     static func decode(_ text: String?) -> Summary? {
         guard let text = text, let data = text.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Summary.self, from: data)
     }
 
-    static func cached() -> Summary? { decode(defaults?.string(forKey: "summary")) }
+    static func cached() -> Summary? { decode(Shared.get("summary")) }
 
-    static var signedIn: Bool { !(defaults?.string(forKey: "refreshToken") ?? "").isEmpty }
+    static var signedIn: Bool { !(Shared.get("refreshToken") ?? "").isEmpty }
 
     // 서버에서 새 요약을 받아 온다. 실패하면 마지막으로 저장해 둔 요약.
     static func refresh() async -> Summary? {
-        guard let d = defaults,
-              let token = d.string(forKey: "refreshToken"), !token.isEmpty,
-              let project = d.string(forKey: "projectId"), !project.isEmpty else { return cached() }
+        guard let token = Shared.get("refreshToken"), !token.isEmpty,
+              let project = Shared.get("projectId"), !project.isEmpty else { return cached() }
         do {
             var req = URLRequest(url: URL(string: "https://securetoken.googleapis.com/v1/token?key=\(apiKey)")!)
             req.httpMethod = "POST"
@@ -64,7 +94,7 @@ enum Store {
                   let json = fields["json"] as? [String: Any],
                   let text = json["stringValue"] as? String,
                   let fresh = decode(text) else { return cached() }
-            d.set(text, forKey: "summary")
+            Shared.set("summary", text)
             return fresh
         } catch {
             return cached()

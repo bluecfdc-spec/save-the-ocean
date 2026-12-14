@@ -61,5 +61,33 @@ unless proj.targets.any? { |t| t.name == 'BudgetWidget' }
   bf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 end
 
+# (3) 배포 서명(TestFlight 올릴 때만): 환경값이 있으면 앱·위젯 타깃을 수동 서명으로
+team, prof_app, prof_widget = ENV['APPLE_TEAM_ID'], ENV['PROFILE_APP'], ENV['PROFILE_WIDGET']
+if team && prof_app && prof_widget
+  { 'App' => prof_app, 'BudgetWidget' => prof_widget }.each do |name, prof|
+    t = proj.targets.find { |x| x.name == name } or abort "#{name} 타깃이 없습니다"
+    t.build_configurations.each do |c|
+      b = c.build_settings
+      b['CODE_SIGN_STYLE'] = 'Manual'
+      b['DEVELOPMENT_TEAM'] = team
+      b['CODE_SIGN_IDENTITY'] = 'Apple Distribution'
+      b['CODE_SIGN_IDENTITY[sdk=iphoneos*]'] = 'Apple Distribution'
+      b['PROVISIONING_PROFILE_SPECIFIER'] = prof
+    end
+  end
+  puts '배포 서명 설정 적용'
+end
+
+# (4) Pods(라이브러리) 타깃은 따로 서명하지 않는다 — 앱에 담길 때 앱 서명으로 다시 서명된다
+pf = "#{root}/Podfile"
+if File.exist?(pf)
+  t = File.read(pf)
+  unless t.include?('CODE_SIGNING_ALLOWED')
+    t2 = t.sub(/post_install do \|installer\|\n/, "post_install do |installer|\n  installer.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['CODE_SIGNING_ALLOWED'] = 'NO' } }\n")
+    abort 'Podfile 에서 post_install 을 찾지 못했습니다' if t2 == t
+    File.write(pf, t2)
+  end
+end
+
 proj.save
 puts '네이티브 추가 끝: 플러그인 + 위젯 타깃'

@@ -28,6 +28,7 @@ if (plat === 'ios') {
   const add = x => { s = s.replace(/<\/dict>\s*<\/plist>\s*$/, x + '\n</dict>\n</plist>\n'); };
   if (!s.includes('UIRequiresFullScreen')) add('\t<key>UIRequiresFullScreen</key>\n\t<true/>');
   if (!s.includes('CFBundleDevelopmentRegion</key>\n\t<string>ko')) s = s.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)[^<]*/, '$1ko');
+  if (!s.includes('AppIdentifierPrefix')) add('\t<key>AppIdentifierPrefix</key>\n\t<string>$(AppIdentifierPrefix)</string>');
   if (!s.includes('ITSAppUsesNonExemptEncryption')) add('\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>');
   fs.writeFileSync(p, s);
 } else {
