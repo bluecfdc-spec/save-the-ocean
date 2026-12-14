@@ -1,1 +1,1 @@
-2026-12-14 TestFlight 3차 (새 열쇠 CI)
+2026-12-14 TestFlight 4차
