@@ -12,6 +12,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { summarize, kstToday } from './budget-summary.mjs';
 
 const raw = process.env.FIREBASE_SA;
 if (!raw) { console.error('FIREBASE_SA 시크릿이 없습니다. 반영을 건너뜁니다.'); process.exit(1); }
@@ -66,3 +67,14 @@ for (const kind of done) {
   if (!back.exists) { console.error(`Firestore 에 ${kind} 문서가 없습니다.`); process.exit(1); }
   console.log(`확인: ${kind} — ${kindOf(back.data().json).n} 저장됨, 글자 수 ${back.data().json.length}`);
 }
+
+// 위젯용 요약(genesis_tasks/budget_widget)도 여기서 같이 갱신한다 → 가계부 화면을 열지 않아도 폰 위젯 숫자가 바뀐다.
+//  화면에서 넣은 메운 돈·카드 누적 수정까지 포함해서 계산한다. 금액은 로그에 찍지 않는다.
+try {
+  const bd = await col.doc('budget_data').get();
+  if (bd.exists) {
+    const q = await col.where('kind', 'in', ['budget_fill', 'budget_add', 'budget_card_acc']).get();
+    const sm = summarize(JSON.parse(bd.data().json), q.docs.map(d => ({ id: d.id, ...d.data() })), kstToday());
+    if (sm) { await col.doc('budget_widget').set({ kind: 'budget_widget', json: JSON.stringify(sm), at: Date.now() }); console.log(`위젯 요약 갱신 완료 (기준일 ${sm.asOf}, 기간 ${sm.period})`); }
+  }
+} catch (e) { console.error('위젯 요약 갱신 실패:', e && e.message ? e.message : e); process.exitCode = 1; }

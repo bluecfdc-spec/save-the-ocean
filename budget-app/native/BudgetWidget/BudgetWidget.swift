@@ -5,6 +5,7 @@ import Security
 // 크림이네 가계부 위젯 3종
 //  A "오늘 쓸 돈"(작은) · B "남은 돈"(작은) · C "한눈에"(넓은)
 // 숫자는 (1) 앱이 열릴 때 넘겨 준 요약, (2) 위젯이 직접 서버에서 받아 온 요약(genesis_tasks/budget_widget) 중 새것을 쓴다.
+// 서버 요약은 매일 자동 반영(tools/budget-sync.mjs) 때도 갱신되므로 앱을 열지 않아도 숫자가 바뀐다.
 
 let apiKey = "AIzaSyCdIocQUaG3_A50SZ5I18XJdg8yt92tadA"   // Firebase iOS 앱 키 (앱에 들어가는 공개 식별값)
 let appBundle = "com.divinegenesis.creambudget"
@@ -51,12 +52,34 @@ struct Wallet: Codable {
 struct Summary: Codable {
     var asOf: String = ""
     var period: String = ""
+    var end: String? = nil      // 이번 가계부 달의 마지막 날 "YYYY-MM-DD" (하루 한도를 폰 날짜로 다시 계산하는 데 쓴다)
     var daysLeft: Int = 0
     var living: Wallet = Wallet()
     var allowance: Wallet = Wallet()
     var cardNext: Int = 0
     var cardMonth: Int = 0
     var total: Int = 0
+}
+
+// 하루 한도와 남은 날은 날짜가 바뀌면 달라지므로, 서버 숫자를 그대로 쓰지 않고 폰의 오늘 날짜로 다시 계산한다.
+//  (가계부 화면과 같은 식: 남은 날 = 오늘 다음 날부터 마지막 날까지, 한도 = 남은 돈 ÷ 남은 날, 100원 아래 버림)
+func live(_ s: Summary?, at date: Date) -> Summary? {
+    guard var s = s, let endText = s.end else { return s }
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+    let f = DateFormatter()
+    f.calendar = cal
+    f.timeZone = cal.timeZone
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    guard let end = f.date(from: endText) else { return s }
+    let today = cal.startOfDay(for: date)
+    guard let d = cal.dateComponents([.day], from: today, to: end).day, d >= 0 else { return s }   // 달이 지났는데 새 숫자가 아직 없으면 그대로 둔다
+    let limit: (Int) -> Int = { left in (d > 0 && left > 0) ? (left / d / 100) * 100 : 0 }
+    s.daysLeft = d
+    s.living.today = limit(s.living.left)
+    s.allowance.today = limit(s.allowance.left)
+    return s
 }
 
 enum Store {
@@ -109,7 +132,7 @@ struct Entry: TimelineEntry {
 }
 
 struct Provider: TimelineProvider {
-    static let sample = Summary(asOf: "2026-12-14", period: "11/21~12/20", daysLeft: 7,
+    static let sample = Summary(asOf: "2026-12-14", period: "11/21~12/20", end: nil, daysLeft: 7,
                                 living: Wallet(left: 219800, pct: 62, today: 31400),
                                 allowance: Wallet(left: 36000, pct: 91, today: 12800),
                                 cardNext: 68500, cardMonth: 12, total: 37000)
@@ -118,15 +141,23 @@ struct Provider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
         if context.isPreview { completion(Entry(date: Date(), summary: Provider.sample, signedIn: true)); return }
-        completion(Entry(date: Date(), summary: Store.cached(), signedIn: Store.signedIn))
+        completion(Entry(date: Date(), summary: live(Store.cached(), at: Date()), signedIn: Store.signedIn))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         Task {
             let s = await Store.refresh()
-            let entry = Entry(date: Date(), summary: s, signedIn: Store.signedIn)
-            let next = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date().addingTimeInterval(1800)
-            completion(Timeline(entries: [entry], policy: .after(next)))
+            let now = Date()
+            let signedIn = Store.signedIn
+            var entries = [Entry(date: now, summary: live(s, at: now), signedIn: signedIn)]
+            let next = Calendar.current.date(byAdding: .minute, value: 30, to: now) ?? now.addingTimeInterval(1800)
+            // 다음 새로고침 전에 자정이 끼어 있으면, 자정에 맞춰 하루 한도를 새 날짜로 바꿔 보여 준다
+            var kst = Calendar(identifier: .gregorian)
+            kst.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+            if let midnight = kst.date(byAdding: .day, value: 1, to: kst.startOfDay(for: now)), midnight < next {
+                entries.append(Entry(date: midnight, summary: live(s, at: midnight), signedIn: signedIn))
+            }
+            completion(Timeline(entries: entries, policy: .after(next)))
         }
     }
 }
