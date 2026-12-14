@@ -236,7 +236,7 @@ const why=e=>({"auth/invalid-credential":"이메일이나 비밀번호가 맞지
   "auth/operation-not-allowed":"Firebase 에서 이메일 로그인이 아직 꺼져 있어요.","auth/weak-password":"비밀번호가 너무 쉬워요. 더 길게 정해 주세요.",
   "auth/requires-recent-login":"로그아웃한 뒤 구글로 다시 로그인하고 바로 시도해 주세요.","auth/provider-already-linked":"이미 비밀번호가 있어요. 다시 시도해 주세요."}[e&&e.code]||"하지 못했습니다. 다시 시도해 주세요.");
 $("pw-form").onsubmit=async ev=>{ev.preventDefault();const b=$("pw-go");b.disabled=true;say("pw-msg","");
-  try{await auth.signInWithEmailAndPassword($("pw-email").value.trim(),$("pw-pass").value)}catch(e){say("pw-msg",why(e))}
+  try{const em=$("pw-email").value.trim(),pw=$("pw-pass").value;await auth.signInWithEmailAndPassword(em,pw);toNative("remember",{email:em,password:pw})}catch(e){say("pw-msg",why(e))}
   b.disabled=false};
 // 앱 로그인용 비밀번호: 구글로 만든 같은 계정에 비밀번호를 붙인다(계정은 하나 그대로 → 읽기 권한도 그대로).
 $("set-form").onsubmit=async ev=>{ev.preventDefault();const u=auth.currentUser,a=$("set-pass").value,b2=$("set-pass2").value,b=$("set-go");
@@ -261,8 +261,20 @@ const toNative=(method,opts)=>{try{const C=window.Capacitor;if(!inApp||!C)return
 window.addEventListener("budget-summary",ev=>{const u=auth.currentUser;if(!u)return;
   toNative("set",{summary:JSON.stringify(ev.detail),refreshToken:u.refreshToken||"",projectId:(window.FIREBASE_CONFIG||{}).projectId||""})});
 $("logout").onclick=async()=>{await toNative("clear");auth.signOut().then(()=>location.reload())};
+// 앱 안에서는 로그인 정보를 아이폰 키체인에 보관해 두고, 앱을 다시 열었을 때 로그인이 풀려 있으면 그걸로 조용히 다시 로그인한다.
+//  (앱 속 웹 화면의 저장소가 앱을 닫으면 비워지는 경우가 있어서, 웹 저장소에만 기대지 않는다)
+let autoTried=false;
+const autoLogin=async()=>{autoTried=true;
+  try{const r=await toNative("login",{});if(!r||!r.email||!r.password)return false;
+    try{await auth.signInWithEmailAndPassword(r.email,r.password);return true}
+    catch(e){if(e&&["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/user-disabled"].includes(e.code))toNative("forget",{});return false}}
+  catch(_){return false}};
+try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{})}catch(_){}
 auth.onAuthStateChanged(u=>{
-  if(!u){$("app").hidden=true;$("gate").hidden=false;return}
+  if(!u){$("app").hidden=true;
+    if(inApp&&!autoTried){$("gate").hidden=false;$("pw-form").hidden=true;$("gate-msg").textContent="로그인하는 중…";
+      autoLogin().then(ok=>{if(!ok){$("pw-form").hidden=false;$("gate-msg").textContent="가족 계정으로만 열립니다."}});return}
+    $("pw-form").hidden=false;$("gate").hidden=false;return}
   $("me").textContent=u.email||"";$("gate").hidden=true;$("app").hidden=false;
   const demo=isDemo(u);if(demo)$("me").textContent="체험 계정";
   $("verify-email").textContent=u.email||"";$("verify-box").hidden=demo||u.emailVerified!==false;

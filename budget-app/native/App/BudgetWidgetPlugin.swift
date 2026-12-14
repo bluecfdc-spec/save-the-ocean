@@ -43,8 +43,13 @@ public class BudgetWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "BudgetWidget"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remember", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "forget", returnType: CAPPluginReturnPromise)
     ]
+    // 다시 로그인하는 데 쓰는 정보 — 아이폰 키체인(암호화된 보관함)에만 둔다. 서버·저장소로는 나가지 않는다.
+    private let loginKeys = ["loginEmail", "loginPassword"]
     private let keys = ["summary", "refreshToken", "projectId"]
 
     @objc func set(_ call: CAPPluginCall) {
@@ -55,8 +60,32 @@ public class BudgetWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
+    // 로그인에 성공했을 때: 다음에 앱을 열면 다시 묻지 않도록 보관
+    @objc func remember(_ call: CAPPluginCall) {
+        if let e = call.getString("email"), !e.isEmpty, let p = call.getString("password"), !p.isEmpty {
+            Shared.set("loginEmail", e)
+            Shared.set("loginPassword", p)
+        }
+        call.resolve()
+    }
+
+    // 앱을 열었는데 로그인이 풀려 있을 때: 보관해 둔 정보를 돌려준다 (없으면 빈 값)
+    @objc func login(_ call: CAPPluginCall) {
+        if let e = Shared.get("loginEmail"), let p = Shared.get("loginPassword"), !e.isEmpty, !p.isEmpty {
+            call.resolve(["email": e, "password": p])
+        } else {
+            call.resolve([:])
+        }
+    }
+
+    // 보관한 비밀번호가 더는 맞지 않을 때
+    @objc func forget(_ call: CAPPluginCall) {
+        for k in loginKeys { Shared.remove(k) }
+        call.resolve()
+    }
+
     @objc func clear(_ call: CAPPluginCall) {
-        for k in keys { Shared.remove(k) }
+        for k in keys + loginKeys { Shared.remove(k) }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
     }
