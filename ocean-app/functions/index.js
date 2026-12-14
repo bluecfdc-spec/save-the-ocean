@@ -56,12 +56,13 @@ exports.deleteMe = onCall(OPTS, async req => {
   const a = storeUser(req), uid = a.uid;
   const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
   const acct = await db.collection('accounts').doc(uid).get();
-  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const nowS = seasonOf(Date.now());   // 무료 3회는 시즌마다 (2026-12-15) — 이번 시즌에 쓴 횟수만 남긴다
+  const used = acct.exists && (acct.data().fs | 0) === nowS ? (acct.data().freeUsed | 0) : 0;
   const batch = db.batch();
   if (sub) {   // 무료 사용 횟수만 남긴다 (스토어 계정 번호 기준) — 같은 계정으로 다시 가입해도 3회가 다시 생기지 않게
     const bRef = db.collection('burned').doc(String(sub));
     const b = await bRef.get();
-    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists && (b.data().fs | 0) === nowS ? (b.data().freeUsed | 0) : 0)), fs: nowS });
   }
   const prof = await db.collection('profiles').doc(uid).get();
   if (prof.exists && prof.data().name) {
@@ -112,12 +113,13 @@ exports.tankDeleteMe = onCall(OPTS, async req => {
   const a = storeUser(req), uid = a.uid;
   const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
   const acct = await db.collection('tk_accounts').doc(uid).get();
-  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const nowS = seasonOf(Date.now());   // 무료 3회는 시즌마다 (2026-12-15) — 이번 시즌에 쓴 횟수만 남긴다
+  const used = acct.exists && (acct.data().fs | 0) === nowS ? (acct.data().freeUsed | 0) : 0;
   const batch = db.batch();
   if (sub) {
     const bRef = db.collection('tk_burned').doc(String(sub));
     const b = await bRef.get();
-    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists && (b.data().fs | 0) === nowS ? (b.data().freeUsed | 0) : 0)), fs: nowS });
   }
   const prof = await db.collection('tk_profiles').doc(uid).get();
   if (prof.exists && prof.data().name) {
@@ -169,12 +171,13 @@ exports.spaceDeleteMe = onCall(OPTS, async req => {
   const a = storeUser(req), uid = a.uid;
   const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
   const acct = await db.collection('sp_accounts').doc(uid).get();
-  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const nowS = seasonOf(Date.now());   // 무료 3회는 시즌마다 (2026-12-15) — 이번 시즌에 쓴 횟수만 남긴다
+  const used = acct.exists && (acct.data().fs | 0) === nowS ? (acct.data().freeUsed | 0) : 0;
   const batch = db.batch();
   if (sub) {
     const bRef = db.collection('sp_burned').doc(String(sub));
     const b = await bRef.get();
-    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists && (b.data().fs | 0) === nowS ? (b.data().freeUsed | 0) : 0)), fs: nowS });
   }
   const prof = await db.collection('sp_profiles').doc(uid).get();
   if (prof.exists && prof.data().name) {
