@@ -1,0 +1,16 @@
+{
+  "appId": "com.divinegenesis.creambudget",
+  "appName": "크림이네 가계부",
+  "webDir": "www",
+  "backgroundColor": "#f3f4f7",
+  "server": {
+    "url": "https://bluecfdc-spec.github.io/save-the-ocean/budget/",
+    "allowNavigation": [
+      "bluecfdc-spec.github.io"
+    ]
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#f3f4f7"
+  }
+}
