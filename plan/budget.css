@@ -168,3 +168,28 @@ em.bd-plus{font-style:normal;color:var(--c-game);font-weight:700}
 .bd-table tr.bd-free td{color:var(--c-game);font-weight:600}
 .bd-table tr.bd-free td small{display:block;font-weight:400;color:var(--muted);font-size:11px}
 .bd-table td small.bd-carry{display:block;font-weight:400;color:var(--muted);font-size:11px;line-height:1.35}
+/* 메운 돈 누적 */
+.bd-acc{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px}
+.bd-acc-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.bd-acc-t th{font-size:11.5px;color:var(--muted);font-weight:500;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.bd-acc-t th:first-child{text-align:left}
+.bd-acc-t td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-acc-t td:first-child{text-align:left;font-weight:600;white-space:normal}
+.bd-acc-t td small{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+.bd-acc-t input{font:inherit;font-size:16px;width:6.6em;padding:5px 6px;border-radius:6px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bd-acc-t .btn{padding:4px 9px;font-size:12px}
+.bd-acc-t tr.sum td{font-weight:700;background:var(--bg);border-bottom:0}
+.bd-acc-f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.bd-acc-f small{font-size:11.5px;color:var(--muted);line-height:1.4}
+.bd .btn.del{border-color:var(--late);color:var(--late)}
+.bd-accd{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.bd-accd summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent)}
+.bd-accm{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.bd-accm th,.bd-accm td{padding:6px 3px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-accm th{font-size:10.5px;color:var(--muted);font-weight:500}
+.bd-accm th:first-child,.bd-accm td:first-child{text-align:left}
+.bd-accm td.z{color:var(--muted);opacity:.5}
+/* 신용카드 */
+.bd-cardsum b{font-size:26px}
+.bd-accm td b{font-weight:700}
+.bd-cardsum span small{display:block;margin-left:0}

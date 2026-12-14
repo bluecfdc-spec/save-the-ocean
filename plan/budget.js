@@ -19,7 +19,7 @@
   const $=(el,q)=>el.querySelector(q);
 
   const curIdx=()=>DATA?Math.max(0,monthsBetween(DATA.assets.baseMonth,nowYm())):0;
-  let DATA=null,root=null,FILLS=[],ADDS=[],fdb=null,fme=()=>"";
+  let DATA=null,root=null,FILLS=[],ADDS=[],ACC={},CACC={},fdb=null,fme=()=>"";
 const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","기타"];
   const st={price:null,simYm:null,simPrice:null,housing:null,mi:0};
 
@@ -200,13 +200,78 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
     const ph=m.placeholder?`<p class="bd-ph">🕓 새 달이 시작됐어요. 이번 달 내역은 아직 반영 전이라 지출이 0으로 보여요.</p>`:"";
     $(root,"#bd-living").innerHTML=nav+ph+wallet(m.living,m,"living");
     $(root,"#bd-allowance").innerHTML=wallet(m.allowance,m,"allowance");
+    renderAcc();renderCards();
+  }
+
+  // ───── 신용카드 (다음 달 낼 카드값) ─────
+  // 카드 사용 구간은 매월 1일~말일. 그달 사용분 = 다음 달에 낼 카드값.
+  // 사용 내역은 Claude 가 budget_data 의 cards.tx[{card,date,at?,amount,name?,inst?}] 로 쌓는다(취소는 음수, inst=할부 개월 수 → 달마다 나눠 잡음).
+  // 선결제 등으로 숫자를 고치거나 0으로 돌리면 genesis_tasks/budget_card_acc 에 {달:{카드:{base,since}}} 로 저장 →
+  // 그달 금액 = base + since 이후에 쓴 돈. 쌓아 둔 사용 내역은 건드리지 않는다.
+  const cardNames=()=>(DATA.cards&&DATA.cards.names)||["삼성","농협","현대"];
+  const cardTx=()=>((DATA.cards&&DATA.cards.tx)||[]).filter(t=>t&&t.date&&Number(t.amount));
+  function cardPart(t,ym){const n=Number(t.inst)>1?Number(t.inst):1,k=monthsBetween(String(t.date).slice(0,7),ym);if(k<0||k>=n)return null;
+    const at=k>0?parse(ym+"-01").getTime():(t.at?new Date(t.at).getTime():parse(t.date).getTime()+86399999);
+    return {amount:Math.round(Number(t.amount)/n),at,inst:n>1?(k+1)+"/"+n:""}}
+  function renderCards(){
+    const el=$(root,"#bd-cards");if(!el||!DATA)return;
+    const ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&el.contains(ae))return;
+    const names=cardNames(),tx=cardTx(),cur=nowYm();
+    const first=tx.reduce((a,t)=>String(t.date).slice(0,7)<a?String(t.date).slice(0,7):a,addYm(cur,-1));
+    if(!st.cym||st.cym>cur||st.cym<first)st.cym=cur;
+    const ym=st.cym,mo=k=>Number(k.slice(5))+"월";
+    const parts=(c,k)=>tx.filter(t=>t.card===c).map(t=>cardPart(t,k)).filter(Boolean);
+    const rec=(c,k)=>parts(c,k).reduce((n,x)=>n+x.amount,0);
+    const total=(c,k)=>{const a=(CACC[k]||{})[c]||{};return (Number(a.base)||0)+parts(c,k).filter(x=>x.at>(Number(a.since)||0)).reduce((n,x)=>n+x.amount,0)};
+    const sum=k=>names.reduce((n,c)=>n+total(c,k),0);
+    const rows=names.map(c=>{const a=(CACC[ym]||{})[c],r=rec(c,ym),cnt=parts(c,ym).length;
+      const ed=a&&a.since?(()=>{const d=new Date(Number(a.since));return " · ✎ "+(d.getMonth()+1)+"/"+d.getDate()+" 고침"})():"";
+      return`<tr><td>${esc(c)}카드<small>${cnt?"기록된 사용 "+cnt+"건 · "+won(r):"기록된 사용 없음"}${ed}</small></td><td>${fdb?`<input type="text" inputmode="numeric" data-act="card-amt" data-code="${esc(c)}" value="${num(total(c,ym))}" aria-label="${esc(c)}카드 ${mo(ym)} 사용 금액">`:num(total(c,ym))}</td><td>${fdb?`<button type="button" class="btn" data-act="card-zero" data-code="${esc(c)}">0으로</button>`:""}</td></tr>`}).join("");
+    const months=[];for(let k=first;k<=cur;k=addYm(k,1))months.push(k);
+    const hist=`<table class="bd-accm"><thead><tr><th>사용한 달</th>${names.map(c=>`<th>${esc(c)}</th>`).join("")}<th>낼 돈</th></tr></thead><tbody>${months.map(k=>`<tr><td>${mo(k)} → ${mo(addYm(k,1))} 결제</td>${names.map(c=>{const v=total(c,k);return v?`<td>${big(v)}</td>`:`<td class="z">·</td>`}).join("")}<td><b>${big(sum(k))}</b></td></tr>`).join("")}</tbody></table>`;
+    el.innerHTML=`<div class="bd-h"><h2>신용카드</h2><small>사용 구간 매월 1일 ~ 말일${DATA.cards&&DATA.cards.asOf?" · "+esc(DATA.cards.asOf)+" 기준":""}</small></div>
+      <div class="mon bd-mon"><button type="button" class="btn" data-act="c-prev" aria-label="이전 달"${ym<=first?" disabled":""}>‹</button><b>${mo(ym)} 사용분</b><button type="button" class="btn" data-act="c-next" aria-label="다음 달"${ym>=cur?" disabled":""}>›</button></div>
+      <div class="bd-net bd-cardsum"><span>${mo(addYm(ym,1))}에 낼 카드값 <small>= ${mo(ym)} 1일~말일 사용분</small></span><b>${won(sum(ym))}</b></div>
+      <div class="bd-acc"><table class="bd-acc-t"><thead><tr><th>카드</th><th>${mo(ym)} 사용 누적 (원)</th><th></th></tr></thead><tbody>${rows}<tr class="sum"><td>합계</td><td>${num(sum(ym))}</td><td></td></tr></tbody></table>
+        <div class="bd-acc-f"><small>${fdb?"선결제했으면 숫자를 눌러 줄이거나 0으로.<br>고친 뒤에 쓴 돈은 그 위에 다시 쌓여요.":"고치려면 일정표 웹에 로그인하세요."}</small>${fdb?`<button type="button" class="btn del" data-act="card-reset">전체 초기화</button>`:""}</div>
+        <details class="bd-accd bd-cardd" ${st.cardOpen?"open":""}><summary>달별 카드값 보기</summary>${hist}</details></div>
+      ${tx.length?"":`<p class="bd-foot">카드 사용 내역은 월요일 업데이트 때 Claude가 채워요. 그 전에도 숫자를 직접 넣어 둘 수 있어요.</p>`}`;
+  }
+
+  // ───── 메운 돈 누적 ─────
+  // 달별 메움 기록(budget_fill 등)은 그대로 두고(고정), 종류별 누적만 따로 보여 준다.
+  // 누적 숫자를 고치거나 0으로 돌리면 genesis_tasks/budget_fill_acc 에 {종류:{base,since}} 로 저장 →
+  // 누적 = base + since 이후에 메운 돈. 달별 기록과 가용 금액 계산은 건드리지 않는다.
+  function accEntries(){
+    const out=[],startOf=k=>{const m=DATA.months.find(x=>x.key===k);return m?parse(m.start).getTime():0};
+    for(const m of DATA.months)for(const wid of ["living","allowance"])for(const f of ((m[wid]||{}).fills||[]))out.push({month:m.key,code:f.code,amount:Number(f.amount)||0,at:f.at||startOf(m.key)});
+    for(const f of FILLS.concat(ADDS))out.push({month:f.month,code:f.code,amount:Number(f.amount)||0,at:f.at||startOf(f.month)});
+    return out.filter(e=>e.amount).map(e=>({...e,code:FILL_CODES.includes(e.code)?e.code:"기타"}));
+  }
+  function renderAcc(){
+    const el=$(root,"#bd-acc");if(!el||!DATA)return;
+    const ae=document.activeElement;if(ae&&ae.tagName==="INPUT"&&el.contains(ae))return;
+    const es=accEntries(),keys=[...new Set(DATA.months.map(m=>m.key).concat(es.map(e=>e.month)))].filter(Boolean).sort();
+    const mLabel=k=>Number(String(k).slice(5))+"월";
+    const byM=(c,k)=>es.filter(e=>e.code===c&&e.month===k).reduce((n,e)=>n+e.amount,0);
+    const total=c=>{const a=ACC[c]||{};return (Number(a.base)||0)+es.filter(e=>e.code===c&&e.at>(Number(a.since)||0)).reduce((n,e)=>n+e.amount,0)};
+    const sum=FILL_CODES.reduce((n,c)=>n+total(c),0);
+    const rows=FILL_CODES.map(c=>{const a=ACC[c],hist=keys.filter(k=>byM(c,k)).map(k=>mLabel(k)+" "+big(byM(c,k))).join(" · ");
+      const ed=a&&a.since?(()=>{const d=new Date(Number(a.since));return " · ✎ "+(d.getMonth()+1)+"/"+d.getDate()+" 고침"})():"";
+      return`<tr><td>${esc(c)}<small>${hist||"기록 없음"}${ed}</small></td><td>${fdb?`<input type="text" inputmode="numeric" data-act="acc-amt" data-code="${esc(c)}" value="${num(total(c))}" aria-label="${esc(c)} 누적 금액">`:num(total(c))}</td><td>${fdb?`<button type="button" class="btn" data-act="acc-zero" data-code="${esc(c)}">0으로</button>`:""}</td></tr>`}).join("");
+    const used=keys.filter(k=>FILL_CODES.some(c=>byM(c,k)));
+    const hist=used.length?`<table class="bd-accm"><thead><tr><th>달</th>${FILL_CODES.map(c=>`<th>${esc(c.replace("시뇽 비상자금","비상금").replace("야근 보너스","보너스"))}</th>`).join("")}</tr></thead><tbody>${used.map(k=>`<tr><td>${mLabel(k)} 21일~</td>${FILL_CODES.map(c=>{const v=byM(c,k);return v?`<td>${big(v)}</td>`:`<td class="z">·</td>`}).join("")}</tr>`).join("")}</tbody></table>`:`<p class="bd-foot">아직 메운 기록이 없어요.</p>`;
+    el.innerHTML=`<div class="bd-h"><h2>메운 돈 누적</h2><small>생활비 + 용돈 합산</small></div>
+      <div class="bd-acc"><table class="bd-acc-t"><thead><tr><th>종류</th><th>누적 금액 (원)</th><th></th></tr></thead><tbody>${rows}<tr class="sum"><td>합계</td><td>${num(sum)}</td><td></td></tr></tbody></table>
+        <div class="bd-acc-f"><small>${fdb?"숫자를 눌러 바로 고칠 수 있어요.<br>고쳐도 달별 기록은 그대로 남아요.":"고치려면 일정표 웹에 로그인하세요."}</small>${fdb?`<button type="button" class="btn del" data-act="acc-reset">전체 초기화</button>`:""}</div>
+        <details class="bd-accd" ${st.accOpen?"open":""}><summary>달별 기록 보기 (고정)</summary>${hist}</details></div>`;
   }
 
   function renderAll(){renderAssets();renderMonths()}
 
   window.initBudget=async function(el){
     root=el;
-    el.innerHTML=`<section class="bd" id="bd-assets"></section><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section>
+    el.innerHTML=`<section class="bd" id="bd-assets"></section><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section><section class="bd" id="bd-cards"></section><section class="bd" id="bd-acc"></section>
       <p class="note">숫자는 Claude가 내역을 분석할 때마다 갱신합니다. 홍균·시뇽 둘만 볼 수 있어요.</p>`;
     try{
       // 로그인이 확인된 뒤에 Firestore 에서 읽는다 (로그인 전에는 권한이 없어 읽히지 않음)
@@ -227,9 +292,28 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
     st.mi=Math.max(0,DATA.months.findIndex(m=>m.start<=todayStr()&&todayStr()<=m.end));
     if(st.mi<0)st.mi=DATA.months.length-1;
     try{if(window.firebase&&firebase.apps&&firebase.apps.length){fdb=firebase.firestore();const au=firebase.auth();fme=()=>{const u=au.currentUser;return u?(u.displayName||u.email||"").split(" ")[0]:""};
-      fdb.collection("genesis_tasks").where("kind","in",["budget_fill","budget_add"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));FILLS=all.filter(x=>x.kind==="budget_fill");ADDS=all.filter(x=>x.kind==="budget_add");renderMonths()})}}catch{}
+      fdb.collection("genesis_tasks").where("kind","in",["budget_fill","budget_add","budget_fill_acc","budget_card_acc"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));FILLS=all.filter(x=>x.kind==="budget_fill");ADDS=all.filter(x=>x.kind==="budget_add");ACC=(all.find(x=>x.kind==="budget_fill_acc")||{}).codes||{};CACC=(all.find(x=>x.kind==="budget_card_acc")||{}).months||{};renderMonths()})}}catch{}
     renderAll();
-    el.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("bd-sim"))st.simOpen=e.target.open},true);
+    el.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("bd-sim"))st.simOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("bd-cardd"))st.cardOpen=e.target.open;else if(e.target.classList&&e.target.classList.contains("bd-accd"))st.accOpen=e.target.open},true);
+    // 메운 돈 누적: 숫자 수정 · 0으로 · 전체 초기화 (달별 기록은 건드리지 않음)
+    const accSave=async codes=>{ACC={...ACC,...codes};try{await fdb.collection("genesis_tasks").doc("budget_fill_acc").set({kind:"budget_fill_acc",codes,byName:fme(),at:Date.now()},{merge:true})}catch{}};
+    // 신용카드: 그달 카드별 금액 수정 · 0으로 · 전체 초기화 (쌓아 둔 사용 내역은 건드리지 않음)
+    const cardSave=async cards=>{const k=st.cym;CACC={...CACC,[k]:{...(CACC[k]||{}),...cards}};try{await fdb.collection("genesis_tasks").doc("budget_card_acc").set({kind:"budget_card_acc",months:{[k]:cards},byName:fme(),at:Date.now()},{merge:true})}catch{}};
+    el.addEventListener("change",e=>{const t=e.target;if(!t.dataset||t.dataset.act!=="card-amt"||!fdb)return;const v=Math.round(Number(String(t.value).replace(/[^0-9]/g,""))||0);cardSave({[t.dataset.code]:{base:v,since:Date.now()}})});
+    el.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.act==="card-amt")setTimeout(renderCards,0)});
+    el.addEventListener("click",e=>{const b=e.target.closest("button[data-act^=card-]");if(!b||!fdb)return;
+      if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=b.dataset.act==="card-reset"?"전부 0으로?":"0으로?";b.classList.add("del");return}
+      const now=Date.now(),cards={};for(const c of (b.dataset.act==="card-reset"?cardNames():[b.dataset.code]))cards[c]={base:0,since:now};
+      cardSave(cards).then(renderCards);renderCards()});
+    el.addEventListener("click",e=>{const b=e.target.closest("button[data-act=c-prev],button[data-act=c-next]");if(!b)return;st.cym=addYm(st.cym,b.dataset.act==="c-prev"?-1:1);renderCards()});
+    el.addEventListener("focusin",e=>{if(e.target.dataset&&/^(acc|card)-amt$/.test(e.target.dataset.act||""))e.target.select()});
+    el.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&/^(acc|card)-amt$/.test(e.target.dataset.act||""))e.target.blur()});
+    el.addEventListener("change",e=>{const t=e.target;if(!t.dataset||t.dataset.act!=="acc-amt"||!fdb)return;const v=Math.round(Number(String(t.value).replace(/[^0-9]/g,""))||0);accSave({[t.dataset.code]:{base:v,since:Date.now()}})});
+    el.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.act==="acc-amt")setTimeout(renderAcc,0)});
+    el.addEventListener("click",e=>{const b=e.target.closest("button[data-act^=acc-]");if(!b||!fdb)return;
+      if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=b.dataset.act==="acc-reset"?"전부 0으로?":"0으로?";b.classList.add("del");return}
+      const now=Date.now(),codes={};for(const c of (b.dataset.act==="acc-reset"?FILL_CODES:[b.dataset.code]))codes[c]={base:0,since:now};
+      accSave(codes).then(renderAcc);renderAcc()});
     (()=>{let drag=false;const bar=()=>el.querySelector("[data-act=hbar]");
       const setFrom=(ev)=>{const b=bar();if(!b||!SIM)return;const r=b.getBoundingClientRect(),now=totalsAt(SIM,Math.min(curIdx(),SIM.months.length-1));let v=(ev.clientX-r.left)/r.width*now.pay;v=Math.round(Math.max(0,Math.min(now.interest,v))/10000)*10000;st.housing=v;paintHousing($(root,"#bd-assets"),now,v)};
       el.addEventListener("pointerdown",ev=>{if(!ev.target.closest("[data-act=hbar]"))return;drag=true;ev.preventDefault();setFrom(ev)});
