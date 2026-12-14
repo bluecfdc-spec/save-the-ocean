@@ -29,6 +29,10 @@ if (plat === 'ios') {
   if (!s.includes('UIRequiresFullScreen')) add('\t<key>UIRequiresFullScreen</key>\n\t<true/>');
   if (!s.includes('CFBundleDevelopmentRegion</key>\n\t<string>ko')) s = s.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)[^<]*/, '$1ko');
   if (!s.includes('AppIdentifierPrefix')) add('\t<key>AppIdentifierPrefix</key>\n\t<string>$(AppIdentifierPrefix)</string>');
+  // 홈 화면에 보이는 이름 — '크림이네 가계부'는 길어서 잘리므로 짧게 (앱스토어 등록 이름과는 별개)
+  const HOME_NAME = '크림 가계부';
+  if (/<key>CFBundleDisplayName<\/key>/.test(s)) s = s.replace(/(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*/, '$1' + HOME_NAME);
+  else add('\t<key>CFBundleDisplayName</key>\n\t<string>' + HOME_NAME + '</string>');
   if (!s.includes('ITSAppUsesNonExemptEncryption')) add('\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>');
   fs.writeFileSync(p, s);
 } else {
