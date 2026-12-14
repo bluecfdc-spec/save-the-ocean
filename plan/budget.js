@@ -200,7 +200,28 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
     const ph=m.placeholder?`<p class="bd-ph">🕓 새 달이 시작됐어요. 이번 달 내역은 아직 반영 전이라 지출이 0으로 보여요.</p>`:"";
     $(root,"#bd-living").innerHTML=nav+ph+wallet(m.living,m,"living");
     $(root,"#bd-allowance").innerHTML=wallet(m.allowance,m,"allowance");
-    renderAcc();renderCards();renderReport();
+    renderAcc();renderCards();renderReport();publishSummary();
+  }
+
+  // ───── 위젯용 요약 ─────
+  // 아이폰 위젯이 보여 줄 숫자 몇 개만 추려서 (1) 화면에 알리고(앱이 받아 위젯에 넘김) (2) genesis_tasks/budget_widget 에 적어 둔다(위젯이 앱을 열지 않아도 읽게).
+  // 가용 금액·하루 한도 계산은 위 wallet() 과 같은 식.
+  let sumLast="",sumTimer=null;
+  function summaryNow(){
+    const t=todayStr(),m=DATA.months.find(x=>x.start<=t&&t<=x.end)||DATA.months[DATA.months.length-1];if(!m)return null;
+    const W=wid=>{const w=m[wid]||{rows:[]},spent=w.rows.reduce((n,r)=>n+(r.spent||0),0),rec=w.rows.reduce((n,r)=>n+(r.rec||0),0);
+      const carry=(w.carry||[]).reduce((n,c)=>n+(Number(c.amount)||0),0),filled=fillsOf(m,wid).reduce((n,f)=>n+(Number(f.amount)||0),0),bud=(w.budget||0)+filled+carry;
+      const asOf=m.asOf||t,total=dayDiff(m.start,m.end)+1,elapsed=Math.min(total,Math.max(1,dayDiff(m.start,asOf)+1)),left=Math.max(0,total-elapsed),remain=bud-spent;
+      return {left:remain,pct:bud?Math.round(spent/bud*100):0,today:left&&remain>0?Math.floor(remain/left/100)*100:0,days:left,net:rec+carry-spent}};
+    const L=W("living"),A=W("allowance"),ym=nowYm();
+    return {asOf:m.asOf||t,period:md(m.start)+"~"+md(m.end),daysLeft:L.days,living:{left:L.left,pct:L.pct,today:L.today},allowance:{left:A.left,pct:A.pct,today:A.today},
+      cardNext:cardMonthSum(ym),cardMonth:Number(ym.slice(5)),total:L.net+A.net};
+  }
+  function publishSummary(){
+    clearTimeout(sumTimer);sumTimer=setTimeout(()=>{let sm=null;try{sm=summaryNow()}catch{}if(!sm)return;
+      try{window.dispatchEvent(new CustomEvent("budget-summary",{detail:sm}))}catch{}
+      const j=JSON.stringify(sm);if(!fdb||j===sumLast)return;sumLast=j;
+      fdb.collection("genesis_tasks").doc("budget_widget").set({kind:"budget_widget",json:j,at:Date.now()}).catch(()=>{})},1500);
   }
 
   // ───── 월별 리포트 ─────

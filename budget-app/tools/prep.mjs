@@ -36,5 +36,7 @@ if (plat === 'ios') {
   if (!s.includes('screenOrientation')) s = s.replace('<activity', '<activity\n            android:screenOrientation="portrait"');
   fs.writeFileSync(p, s);
 }
+// 앱 안 플러그인 + 위젯 타깃 넣기 (tools/native.rb)
+sh(`BUNDLE_ID=${BUNDLE} ruby tools/native.rb`);
 sh(`npx cap sync ${plat}`);
 console.log('준비 끝:', plat, BUNDLE);

@@ -253,7 +253,13 @@ window.addEventListener("budget-load-failed",async ev=>{const u=auth.currentUser
   if(!u.emailVerified){$("verify-box").hidden=false;return}
   let tried="";try{tried=sessionStorage.getItem("b-retry")||""}catch{}
   if(ev.detail==="permission-denied"&&tried!=="1"){try{sessionStorage.setItem("b-retry","1")}catch{}try{await u.getIdToken(true)}catch{}location.reload()}});
-$("logout").onclick=()=>auth.signOut().then(()=>location.reload());
+// 앱 안에서만: 위젯에 보여 줄 요약 숫자와, 위젯이 스스로 새 숫자를 받아 오는 데 쓸 로그인 정보를 앱(네이티브)에 넘긴다.
+const toNative=(method,opts)=>{try{const C=window.Capacitor;if(!inApp||!C)return;
+  if(C.nativePromise)return C.nativePromise("BudgetWidget",method,opts||{}).catch(()=>{});
+  if(C.Plugins&&C.Plugins.BudgetWidget)return C.Plugins.BudgetWidget[method](opts||{}).catch(()=>{})}catch(_){}};
+window.addEventListener("budget-summary",ev=>{const u=auth.currentUser;if(!u)return;
+  toNative("set",{summary:JSON.stringify(ev.detail),refreshToken:u.refreshToken||"",projectId:(window.FIREBASE_CONFIG||{}).projectId||""})});
+$("logout").onclick=async()=>{await toNative("clear");auth.signOut().then(()=>location.reload())};
 auth.onAuthStateChanged(u=>{
   if(!u){$("app").hidden=true;$("gate").hidden=false;return}
   $("me").textContent=u.email||"";$("gate").hidden=true;$("app").hidden=false;
