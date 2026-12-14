@@ -2,8 +2,7 @@ import WidgetKit
 import SwiftUI
 import Security
 
-// 크림이네 가계부 위젯 3종
-//  A "오늘 쓸 돈"(작은) · B "남은 돈"(작은) · C "한눈에"(넓은)
+// 크림이네 가계부 위젯 — 작은 위젯 하나("남은 돈")
 // 숫자는 (1) 앱이 열릴 때 넘겨 준 요약, (2) 위젯이 직접 서버에서 받아 온 요약(genesis_tasks/budget_widget) 중 새것을 쓴다.
 // 서버 요약은 매일 자동 반영(tools/budget-sync.mjs) 때도 갱신되므로 앱을 열지 않아도 숫자가 바뀐다.
 
@@ -178,20 +177,6 @@ func won(_ n: Int) -> String {
 
 func signed(_ n: Int) -> String { (n < 0 ? "−" : "+") + won(abs(n)) }
 
-struct Bar: View {
-    let pct: Int
-    var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.gray.opacity(0.22))
-                Capsule().fill(pct >= 90 ? bad : good)
-                    .frame(width: g.size.width * CGFloat(min(max(pct, 0), 100)) / 100)
-            }
-        }
-        .frame(height: 6)
-    }
-}
-
 struct Empty: View {
     let signedIn: Bool
     var body: some View {
@@ -203,43 +188,27 @@ struct Empty: View {
     }
 }
 
-// ── A: 오늘 쓸 수 있는 돈 ──
-struct TodayView: View {
-    let e: Entry
-    var body: some View {
-        Group {
-            if let s = e.summary {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("생활비 · 오늘").font(.system(size: 12, weight: .bold)).foregroundColor(muted)
-                    Text(won(s.living.today)).font(.system(size: 30, weight: .heavy)).foregroundColor(accent)
-                        .minimumScaleFactor(0.5).lineLimit(1)
-                    Text("하루 한도 · \(s.daysLeft)일 남음").font(.system(size: 11)).foregroundColor(muted)
-                    Spacer(minLength: 4)
-                    Text("용돈 · 오늘").font(.system(size: 12, weight: .bold)).foregroundColor(muted)
-                    Text(won(s.allowance.today)).font(.system(size: 22, weight: .heavy)).foregroundColor(ink)
-                        .minimumScaleFactor(0.5).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else { Empty(signedIn: e.signedIn) }
-        }
-        .containerBackground(for: .widget) { Color.white }
-    }
-}
-
-// ── B: 남은 돈과 막대 ──
-struct LeftRow: View {
+// ── 남은 돈 (작은 위젯 하나) ──
+//  이번 달 남은 돈을 가장 크게, 오늘 쓸 수 있는 돈과 남은 날은 작게. 막대는 넣지 않는다.
+struct MoneyRow: View {
     let title: String
     let w: Wallet
+    let days: Int?
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(title).font(.system(size: 12, weight: .bold)).foregroundColor(muted)
                 Spacer()
-                Text("\(w.pct)%").font(.system(size: 11)).foregroundColor(w.pct >= 90 ? bad : muted)
+                if let d = days {
+                    Text("\(d)일 남음").font(.system(size: 11)).foregroundColor(muted)
+                }
             }
-            Text(won(w.left)).font(.system(size: 21, weight: .heavy)).foregroundColor(w.left < 0 ? bad : ink)
+            Text(won(w.left)).font(.system(size: 30, weight: .heavy)).foregroundColor(w.left < 0 ? bad : ink)
                 .minimumScaleFactor(0.5).lineLimit(1)
-            Bar(pct: w.pct)
+            HStack(spacing: 3) {
+                Text("오늘").font(.system(size: 11)).foregroundColor(muted)
+                Text(won(w.today)).font(.system(size: 12, weight: .bold)).foregroundColor(accent)
+            }
         }
     }
 }
@@ -249,75 +218,15 @@ struct LeftView: View {
     var body: some View {
         Group {
             if let s = e.summary {
-                VStack(alignment: .leading, spacing: 6) {
-                    LeftRow(title: "생활비", w: s.living)
-                    LeftRow(title: "용돈", w: s.allowance)
-                    Text("\(s.asOf) 기준").font(.system(size: 9)).foregroundColor(muted)
+                VStack(alignment: .leading, spacing: 0) {
+                    MoneyRow(title: "생활비", w: s.living, days: s.daysLeft)
+                    Spacer(minLength: 4)
+                    MoneyRow(title: "용돈", w: s.allowance, days: nil)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else { Empty(signedIn: e.signedIn) }
         }
         .containerBackground(for: .widget) { Color.white }
-    }
-}
-
-// ── C: 한눈에 전부 ──
-struct AllCell: View {
-    let title: String
-    let w: Wallet
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 11, weight: .bold)).foregroundColor(muted)
-            Text(won(w.left)).font(.system(size: 20, weight: .heavy)).foregroundColor(w.left < 0 ? bad : ink)
-                .minimumScaleFactor(0.5).lineLimit(1)
-            Bar(pct: w.pct)
-            HStack(spacing: 3) {
-                Text("오늘 한도").font(.system(size: 10)).foregroundColor(muted)
-                Text(won(w.today)).font(.system(size: 11, weight: .bold)).foregroundColor(accent)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct AllView: View {
-    let e: Entry
-    var body: some View {
-        Group {
-            if let s = e.summary {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top, spacing: 16) {
-                        AllCell(title: "생활비 남은 돈", w: s.living)
-                        AllCell(title: "용돈 남은 돈", w: s.allowance)
-                    }
-                    HStack(alignment: .top, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("다음 달 카드값").font(.system(size: 11, weight: .bold)).foregroundColor(muted)
-                            Text(won(s.cardNext)).font(.system(size: 18, weight: .heavy)).foregroundColor(s.cardNext > 0 ? bad : ink)
-                                .minimumScaleFactor(0.5).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("이번 달 토탈").font(.system(size: 11, weight: .bold)).foregroundColor(muted)
-                            Text(signed(s.total)).font(.system(size: 18, weight: .heavy)).foregroundColor(s.total < 0 ? bad : good)
-                                .minimumScaleFactor(0.5).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else { Empty(signedIn: e.signedIn) }
-        }
-        .containerBackground(for: .widget) { Color.white }
-    }
-}
-
-struct TodayWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "CreamBudgetToday", provider: Provider()) { e in TodayView(e: e) }
-            .configurationDisplayName("오늘 쓸 돈")
-            .description("생활비와 용돈의 오늘 하루 한도")
-            .supportedFamilies([.systemSmall])
     }
 }
 
@@ -325,25 +234,14 @@ struct LeftWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "CreamBudgetLeft", provider: Provider()) { e in LeftView(e: e) }
             .configurationDisplayName("남은 돈")
-            .description("생활비와 용돈의 남은 돈과 사용률")
+            .description("생활비와 용돈의 이번 달 남은 돈, 오늘 쓸 수 있는 돈")
             .supportedFamilies([.systemSmall])
-    }
-}
-
-struct AllWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "CreamBudgetAll", provider: Provider()) { e in AllView(e: e) }
-            .configurationDisplayName("한눈에")
-            .description("남은 돈, 오늘 한도, 카드값, 이번 달 토탈")
-            .supportedFamilies([.systemMedium])
     }
 }
 
 @main
 struct BudgetWidgets: WidgetBundle {
     var body: some Widget {
-        TodayWidget()
         LeftWidget()
-        AllWidget()
     }
 }
