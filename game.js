@@ -169,7 +169,7 @@
     const st = LB.status();
     if (st.kind === 'pass') return t('reg.pass', { d: st.end });
     if (st.kind === 'free') return t('reg.left', { n: st.left, m: st.total });
-    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩2,900' });
+    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩1,900' });
     return t('reg.app');
   }
   function renderReg() {
@@ -185,7 +185,7 @@
     if (loginRow && (done || !needLogin())) loginRow.style.display = 'none';
     const st = LB.status();
     regBtn.disabled = zero || !LB.ready || !!lastFinal.busy;
-    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩2,900' }) : t('reg.btn');
+    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩1,900' }) : t('reg.btn');
     regNote.textContent = !LB.ready ? t('reg.offline') : zero ? t('reg.zero') : needLogin() ? t('reg.login', { n: LB.FREE }) : statusText();
   }
   async function showOver() {
