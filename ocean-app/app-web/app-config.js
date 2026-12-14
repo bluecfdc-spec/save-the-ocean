@@ -8,7 +8,7 @@ window.APP_CONFIG = {
   // 시즌 이용권 상품 ID (App Store: 자동 갱신 안 되는 구독 / Google Play: 일회성 상품 — 같은 ID)
   productId: "ocean_season_pass",
   // 스토어 가격을 아직 못 읽었을 때 보여줄 표기
-  fallbackPrice: { ko: "₩2,900", en: "₩2,900", ja: "₩2,900" },
+  fallbackPrice: { ko: "₩1,900", en: "₩1,900", ja: "₩1,900" },
   // 결제 확인 서버 (Firebase Functions, 서울)
   functionsBase: "https://asia-northeast3-save-the-ocean-a96f1.cloudfunctions.net"
 };
