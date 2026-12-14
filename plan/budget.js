@@ -315,7 +315,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
       await new Promise(res=>{let off=null,ok=false;off=au.onAuthStateChanged(u=>{if(!u||ok)return;ok=true;if(off)off();res()});if(ok&&off)off()});
       const d=await firebase.firestore().collection("genesis_tasks").doc("budget_data").get();
       if(!d.exists)throw 0;DATA=JSON.parse(d.data().json)}
-    catch{el.innerHTML=`<p class="empty">가계부 데이터를 아직 불러오지 못했습니다.</p>`;return}
+    catch(e){const why=e===0?"자료 없음":(e&&e.code)||(e&&e.message)||"알 수 없음";el.innerHTML=`<p class="empty">가계부 데이터를 아직 불러오지 못했습니다.<br><small style="font-size:11px;opacity:.7">사유: ${esc(why)}</small></p>`;try{window.dispatchEvent(new CustomEvent("budget-load-failed",{detail:why}))}catch{}return}
     DATA.months.sort((a,b)=>a.start.localeCompare(b.start));
     // 21일이 지나 새 달이 됐는데 아직 내역이 안 들어왔으면, 같은 권장 금액으로 빈 달을 자동으로 만들어 보여 줌
     const fmtD=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
