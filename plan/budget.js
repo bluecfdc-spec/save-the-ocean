@@ -1,6 +1,15 @@
 // 가계부 탭: 자산현황 · 생활비 · 용돈 — Firestore(genesis_tasks/budget_data)에서 읽어 그리기만 함 (입력 없음)
 // 숫자는 공개 저장소에 두지 않는다. 로그인한 홍균·시뇽만 읽을 수 있다. 갱신 방법은 tools/budget-sync.mjs 참고.
 (function(){
+  // 체험 계정(앱 심사용): 실제 자료를 읽지 않고, 예시 숫자(budget/demo.js)만 보여 준다. 고친 내용은 이 화면 안에서만 바뀌고 저장되지 않는다.
+  const SRC=(document.currentScript&&document.currentScript.src)||"";
+  const DEMO_EMAILS=["bluecfdc+demo@gmail.com"];
+  let DEMO=false;
+  function memDb(){let docs=[],subs=[],n=0;const fire=()=>subs.forEach(cb=>cb({docs:docs.map(d=>({id:d.id,data:()=>d.v}))}));
+    const merge=(a,b)=>{for(const k in b)a[k]=b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])?merge({...(a[k]||{})},b[k]):b[k];return a};
+    const col={doc:id=>({set:async(v,o)=>{let d=docs.find(x=>x.id===id);if(!d){d={id,v:{}};docs.push(d)}d.v=o&&o.merge?merge({...d.v},v):{...v};fire()},delete:async()=>{docs=docs.filter(x=>x.id!==id);fire()}}),
+      add:async v=>{docs.push({id:"m"+(++n),v:{...v}});fire()},where:()=>({onSnapshot:cb=>{subs.push(cb);cb({docs:[]});return()=>{}}})};
+    return {collection:()=>col}}
   const pad=n=>String(n).padStart(2,"0");
   const won=n=>Math.round(Number(n)||0).toLocaleString("ko-KR")+"원";
   const num=n=>Math.round(Number(n)||0).toLocaleString("ko-KR");
@@ -329,13 +338,18 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
   window.initBudget=async function(el){
     root=el;
     el.innerHTML=`<section class="bd" id="bd-assets"></section><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section><section class="bd" id="bd-cards"></section><section class="bd" id="bd-acc"></section><section class="bd" id="bd-report"></section>
-      <p class="note">숫자는 Claude가 내역을 분석할 때마다 갱신합니다. 홍균·시뇽 둘만 볼 수 있어요.</p>`;
+      <p class="note" id="bd-note">숫자는 Claude가 내역을 분석할 때마다 갱신합니다. 홍균·시뇽 둘만 볼 수 있어요.</p>`;
     try{
       // 로그인이 확인된 뒤에 Firestore 에서 읽는다 (로그인 전에는 권한이 없어 읽히지 않음)
       const au=firebase.auth();
       await new Promise(res=>{let off=null,ok=false;off=au.onAuthStateChanged(u=>{if(!u||ok)return;ok=true;if(off)off();res()});if(ok&&off)off()});
+      const u0=au.currentUser;DEMO=!!(u0&&DEMO_EMAILS.includes(String(u0.email||"").toLowerCase()));
+      if(DEMO){
+        if(!window.BUDGET_DEMO)await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=new URL("../budget/demo.js?v="+Date.now(),SRC||location.href).href;sc.onload=res;sc.onerror=()=>rej(new Error("체험 자료를 받지 못했습니다"));document.head.appendChild(sc)});
+        DATA=window.BUDGET_DEMO();const nt=$(el,"#bd-note");if(nt)nt.textContent="체험용 화면입니다. 보이는 숫자는 모두 예시이고, 고친 내용은 저장되지 않습니다.";
+      }else{
       const d=await firebase.firestore().collection("genesis_tasks").doc("budget_data").get();
-      if(!d.exists)throw 0;DATA=JSON.parse(d.data().json)}
+      if(!d.exists)throw 0;DATA=JSON.parse(d.data().json)}}
     catch(e){const why=e===0?"자료 없음":(e&&e.code)||(e&&e.message)||"알 수 없음";el.innerHTML=`<p class="empty">가계부 데이터를 아직 불러오지 못했습니다.<br><small style="font-size:11px;opacity:.7">사유: ${esc(why)}</small></p>`;try{window.dispatchEvent(new CustomEvent("budget-load-failed",{detail:why}))}catch{}return}
     DATA.months.sort((a,b)=>a.start.localeCompare(b.start));
     // 21일이 지나 새 달이 됐는데 아직 내역이 안 들어왔으면, 같은 권장 금액으로 빈 달을 자동으로 만들어 보여 줌
@@ -348,7 +362,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
     const cur=nowYm();st.simYm=cur>DATA.assets.baseMonth?cur:DATA.assets.baseMonth;
     st.mi=Math.max(0,DATA.months.findIndex(m=>m.start<=todayStr()&&todayStr()<=m.end));
     if(st.mi<0)st.mi=DATA.months.length-1;
-    try{if(window.firebase&&firebase.apps&&firebase.apps.length){fdb=firebase.firestore();const au=firebase.auth();fme=()=>{const u=au.currentUser;return u?(u.displayName||u.email||"").split(" ")[0]:""};
+    try{if(window.firebase&&firebase.apps&&firebase.apps.length){fdb=DEMO?memDb():firebase.firestore();const au=firebase.auth();fme=()=>{if(DEMO)return "체험";const u=au.currentUser;return u?(u.displayName||u.email||"").split(" ")[0]:""};
       fdb.collection("genesis_tasks").where("kind","in",["budget_fill","budget_add","budget_fill_acc","budget_card_acc"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));FILLS=all.filter(x=>x.kind==="budget_fill");ADDS=all.filter(x=>x.kind==="budget_add");ACC=(all.find(x=>x.kind==="budget_fill_acc")||{}).codes||{};CACC=(all.find(x=>x.kind==="budget_card_acc")||{}).months||{};renderMonths()})}}catch{}
     renderAll();
     el.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("bd-sim"))st.simOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("bd-cardd"))st.cardOpen=e.target.open;else if(e.target.classList&&e.target.classList.contains("bd-accd"))st.accOpen=e.target.open},true);

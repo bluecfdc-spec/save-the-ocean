@@ -229,6 +229,7 @@ $("login").onclick=async()=>{
 // 앱(웹뷰) 안에서는 구글 팝업 로그인이 막히므로 구글 버튼을 숨기고 이메일·비밀번호 로그인만 보여 준다.
 const inApp=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 if(inApp)$("g-box").hidden=true;
+const isDemo=u=>!!u&&String(u.email||"").toLowerCase()==="bluecfdc+demo@gmail.com";   // 앱 심사용 체험 계정 (예시 숫자만 봄)
 const say=(id,t,ok)=>{const e=$(id);e.textContent=t;e.classList.toggle("ok",!!ok)};
 const why=e=>({"auth/invalid-credential":"이메일이나 비밀번호가 맞지 않아요.","auth/wrong-password":"이메일이나 비밀번호가 맞지 않아요.","auth/user-not-found":"이메일이나 비밀번호가 맞지 않아요.",
   "auth/invalid-email":"이메일 주소를 다시 확인해 주세요.","auth/too-many-requests":"여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요.","auth/network-request-failed":"인터넷 연결을 확인해 주세요.",
@@ -249,7 +250,7 @@ $("set-form").onsubmit=async ev=>{ev.preventDefault();const u=auth.currentUser,a
 $("verify-send").onclick=async()=>{try{await auth.currentUser.sendEmailVerification();say("verify-msg","메일을 보냈어요. 메일함(스팸함도)에서 링크를 눌러 주세요.",true)}catch(e){say("verify-msg",why(e))}};
 $("verify-check").onclick=async()=>{try{await auth.currentUser.reload();await auth.currentUser.getIdToken(true);if(auth.currentUser.emailVerified)location.reload();else say("verify-msg","아직 확인 전이에요. 메일의 링크를 먼저 눌러 주세요.")}catch(e){say("verify-msg",why(e))}};
 // 권한이 막히면: 로그인 표(토큰)가 예전 것일 수 있으니(이메일 확인 직후 등) 새로 받아서 한 번만 다시 연다.
-window.addEventListener("budget-load-failed",async ev=>{const u=auth.currentUser;if(!u)return;
+window.addEventListener("budget-load-failed",async ev=>{const u=auth.currentUser;if(!u||isDemo(u))return;
   if(!u.emailVerified){$("verify-box").hidden=false;return}
   let tried="";try{tried=sessionStorage.getItem("b-retry")||""}catch{}
   if(ev.detail==="permission-denied"&&tried!=="1"){try{sessionStorage.setItem("b-retry","1")}catch{}try{await u.getIdToken(true)}catch{}location.reload()}});
@@ -263,8 +264,9 @@ $("logout").onclick=async()=>{await toNative("clear");auth.signOut().then(()=>lo
 auth.onAuthStateChanged(u=>{
   if(!u){$("app").hidden=true;$("gate").hidden=false;return}
   $("me").textContent=u.email||"";$("gate").hidden=true;$("app").hidden=false;
-  $("verify-email").textContent=u.email||"";$("verify-box").hidden=u.emailVerified!==false;
-  $("set-email").textContent=u.email||"";$("set-user").value=u.email||"";$("set-box").hidden=inApp;
+  const demo=isDemo(u);if(demo)$("me").textContent="체험 계정";
+  $("verify-email").textContent=u.email||"";$("verify-box").hidden=demo||u.emailVerified!==false;
+  $("set-email").textContent=u.email||"";$("set-user").value=u.email||"";$("set-box").hidden=inApp||demo;
   if(!started){started=true;ready.then(()=>initBudget($("pane-money"))).then(()=>{if(document.querySelector("#bd-assets"))try{sessionStorage.removeItem("b-retry")}catch{}})}
 });
 </script>
