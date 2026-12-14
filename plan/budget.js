@@ -337,8 +337,16 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
 
   window.initBudget=async function(el){
     root=el;
-    el.innerHTML=`<section class="bd" id="bd-assets"></section><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section><section class="bd" id="bd-cards"></section><section class="bd" id="bd-acc"></section><section class="bd" id="bd-report"></section>
+    let tab="book";try{const t=localStorage.getItem("bd-tab");if(["book","assets","monthly"].includes(t))tab=t}catch(e){}
+    const tb=(k,n)=>`<button type="button" role="tab" data-bdtab="${k}" aria-selected="${k===tab}">${n}</button>`;
+    el.innerHTML=`<div class="bd-tabs" role="tablist">${tb("book","가계부")}${tb("assets","내 자산")}${tb("monthly","월별 누적")}</div>
+      <div class="bd-page" data-bdpage="book"${tab==="book"?"":" hidden"}><section class="bd" id="bd-living"></section><section class="bd" id="bd-allowance"></section></div>
+      <div class="bd-page" data-bdpage="assets"${tab==="assets"?"":" hidden"}><section class="bd" id="bd-assets"></section></div>
+      <div class="bd-page" data-bdpage="monthly"${tab==="monthly"?"":" hidden"}><section class="bd" id="bd-report"></section><section class="bd" id="bd-cards"></section><section class="bd" id="bd-acc"></section></div>
       <p class="note" id="bd-note">숫자는 Claude가 내역을 분석할 때마다 갱신합니다. 홍균·시뇽 둘만 볼 수 있어요.</p>`;
+    el.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bdtab]");if(!b)return;const k=b.dataset.bdtab;
+      el.querySelectorAll("[data-bdtab]").forEach(x=>x.setAttribute("aria-selected",x===b));el.querySelectorAll("[data-bdpage]").forEach(x=>x.hidden=x.dataset.bdpage!==k);
+      try{localStorage.setItem("bd-tab",k)}catch(e){}window.scrollTo(0,0)});
     try{
       // 로그인이 확인된 뒤에 Firestore 에서 읽는다 (로그인 전에는 권한이 없어 읽히지 않음)
       const au=firebase.auth();
