@@ -1,4 +1,5 @@
-/* 탱크럼블 기록 올리기 · 순위판 화면 — 오션럼블(game.js 의 '게임 오버 · 기록 올리기 · 프로필')과 같은 흐름 (2026-12-12)
+/* (v188: 시작·끝 화면 3칸 게시판 — 점령전 지도는 warmap.js)
+   탱크럼블 기록 올리기 · 순위판 화면 — 오션럼블(game.js 의 '게임 오버 · 기록 올리기 · 프로필')과 같은 흐름 (2026-12-12)
    · 웹: 플레이와 순위 보기만 (기록 등록은 앱에서)
    · 앱: Apple/Google 로그인 → 닉네임·국기·세력 → 무료 3회 → 다 쓰면 시즌 이용권 → 등록
    · 데이터: tlb.js (tk_ 컬렉션, 오션럼블과 따로) · 로그인: auth.js · 결제: pass.js(앱만)
@@ -38,7 +39,7 @@ window.TR_RANK = (function () {
     $('loginBtn').style.display = 'none';
     $('recordMsg').textContent = LB.ready ? '순위 확인 중…' : '';
     $('endRank').innerHTML = '<div class="note">불러오는 중…</div>';
-    renderReg();
+    renderReg(); setTab($('tabsEnd'), 'war'); WARMAP.refresh();
     if (!LB.ready) { LB.renderList($('endRank'), null); return; }
     var cur = last;
     Promise.all([LB.top(10), LB.rank(cur.score), LB.me()]).then(function (r) {
@@ -57,6 +58,7 @@ window.TR_RANK = (function () {
         cur.done = true; var f = LB.facById(LB.profile().faction);
         cur.msg = '✅ 등록 완료! ' + (f ? f.name : '') + ' +' + num(cur.score) + (r.best ? ' 이번 시즌 내 최고 기록도 갱신했어요.' : '');
         $('recordMsg').textContent = cur.msg; renderReg();
+        WARMAP.refresh();
         return Promise.all([LB.top(10), LB.me()]).then(function (x) { LB.renderList($('endRank'), x[0], x[1]); if (x[1] && x[1].rank) $('recordMsg').textContent = cur.msg + ' 지금 전체 ' + num(x[1].rank) + '등!'; });
       }
       renderReg();
@@ -125,7 +127,7 @@ window.TR_RANK = (function () {
         ok.disabled = false; ok.textContent = '저장';
         if (!r.ok) { if (/^name-/.test(r.reason)) showNameErr(r.reason); else toast(r.reason === 'flag' ? '국기를 골라 주세요.' : '인터넷 연결을 확인하고 다시 해 주세요.'); return; }
         var f = LB.facById(draft.faction); if (f) { try { localStorage.setItem('tank_fac', f.key); } catch (e) { } document.querySelectorAll('.fac').forEach(function (x) { x.classList.toggle('on', x.dataset.f === f.key); }); }
-        $('profile').classList.add('hidden'); renderReg(); renderRankProf();
+        $('profile').classList.add('hidden'); renderReg(); renderRankProf(); WARMAP.repaint();
         var next = afterProfile; afterProfile = null; if (next) next();
       });
     });
@@ -143,32 +145,30 @@ window.TR_RANK = (function () {
       });
     });
     document.querySelectorAll('.fac').forEach(function (b) { b.addEventListener('click', function () { syncFac(b.dataset.f); }); });
-    // 순위 화면 (시작 화면의 🏆 순위)
-    $('rankBtn').addEventListener('click', function () { $('rank').classList.remove('hidden'); setTab('top'); });
-    $('rankBack').addEventListener('click', function () { $('rank').classList.add('hidden'); });
-    $('rankTabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+    // 3칸 게시판 (시작 화면 · 끝 화면) — 오션럼블과 같은 구성 (v188)
+    document.querySelectorAll('.rtabs').forEach(function (box) {
+      WARMAP.mount(box.querySelector('[data-pane="war"]'));
+      box.querySelector('.tabbar').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setTab(box, b.dataset.tab); });
+    });
+    setTab($('tabsStart'), 'war'); WARMAP.refresh();
+    var back = function () { loadTab($('tabsStart')); WARMAP.refresh(); };   // 끝 화면에서 시작 화면으로 돌아올 일은 없지만, 다시 보일 때 새로 읽기
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('title').classList.contains('hidden')) back(); });
     if (LB.canPost()) AUTH.ready.then(function (u) { if (u) LB.loadAccount().then(function () { renderReg(); renderRankProf(); }); });
   });
   function renderRankProf() { var p = LB.profile(), app = LB.canPost() && window.AUTH && AUTH.user(); $('rankProf').style.display = app && p ? '' : 'none'; $('rankProf').innerHTML = app && p ? profHtml(p) + ' <i>✎</i>' : ''; }
-  function setTab(name) {
-    $('rankTabs').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === name); });
-    var el = $('rankList'); renderRankProf();
-    if (name === 'top') { el.innerHTML = '<div class="note">불러오는 중…</div>'; Promise.all([LB.top(10), LB.me()]).then(function (r) { LB.renderList(el, r[0], r[1]); }); }
-    else if (name === 'war') renderWar(el);
-    else LB.renderSeasons(el);
+  var TABC = { war: '#ff9a4a', top: '#9be37a', hall: '#ffd24a' };
+  function setTab(box, name) {
+    box.dataset.tab = name;
+    box.querySelectorAll('.tabbar button').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === name); });
+    box.querySelectorAll('.pane').forEach(function (x) { x.classList.toggle('on', x.dataset.pane === name); });
+    box.querySelector('.tabbar').style.setProperty('--tabc', TABC[name]);
+    renderRankProf(); loadTab(box);
   }
-  // 점령전: 이번 시즌 세력별 누적 점수
-  function renderWar(el) {
-    el.innerHTML = '<div class="note">불러오는 중…</div>';
-    LB.warTotals().then(function (w) {
-      var s = LB.seasonInfo(), head = '<div class="lb-head">시즌 ' + s.n + ' 점령전 · ' + s.end + '까지</div>';
-      if (!w) { el.innerHTML = head + '<div class="note">불러오지 못했어요.</div>'; return; }
-      var sum = w.reduce(function (a, x) { return a + x.total; }, 0) || 1, mx = Math.max.apply(null, w.map(function (x) { return x.total; }));
-      el.innerHTML = head + w.slice().sort(function (a, b) { return b.total - a.total; }).map(function (x) {
-        var f = LB.facById(x.f), pc = Math.round(x.total * 100 / sum);
-        return '<div class="war-row" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><b>' + f.name + (x.total && x.total === mx ? ' 👑' : '') + '</b><span class="war-bar"><i style="width:' + Math.max(2, pc) + '%"></i></span><span class="war-n">' + num(x.total) + '<small>' + x.n + '판</small></span></div>';
-      }).join('') + '<div class="note">올린 점수는 모두 내 세력에 쌓여요. 시즌이 끝나면 1등 세력이 명예의 전당에 올라가요.</div>';
-    });
+  function loadTab(box) {
+    var name = box.dataset.tab || 'war', el = box.querySelector('[data-pane="' + name + '"]');
+    if (name === 'war') WARMAP.repaint();
+    else if (name === 'top') { if (box.id === 'tabsEnd' && el.dataset.fresh) { el.dataset.fresh = ''; return; } Promise.all([LB.top(10), LB.me()]).then(function (r) { LB.renderList(el, r[0], r[1]); }); }
+    else LB.renderSeasons(el);
   }
   return { onEnd: onEnd, load: function () { } };
 })();
