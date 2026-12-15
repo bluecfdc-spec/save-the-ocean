@@ -9,10 +9,10 @@ app = proj.targets.find { |t| t.name == 'App' } or abort 'App 타깃이 없습�
 grp = proj.main_group['App'] or abort 'App 그룹이 없습니다'
 
 # (1) 앱: 플러그인 · 뷰컨트롤러 · App Group 권한
-%w[BudgetWidgetPlugin.swift MainViewController.swift App.entitlements].each do |f|
+%w[BudgetWidgetPlugin.swift MainViewController.swift SmsIntent.swift App.entitlements].each do |f|
   FileUtils.cp("native/App/#{f}", "#{root}/App/#{f}")
 end
-%w[BudgetWidgetPlugin.swift MainViewController.swift].each do |f|
+%w[BudgetWidgetPlugin.swift MainViewController.swift SmsIntent.swift].each do |f|
   next if grp.files.any? { |x| x.path == f }
   app.source_build_phase.add_file_reference(grp.new_file(f))
 end

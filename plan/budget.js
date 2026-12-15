@@ -28,7 +28,16 @@
   const $=(el,q)=>el.querySelector(q);
 
   const curIdx=()=>DATA?Math.max(0,monthsBetween(DATA.assets.baseMonth,nowYm())):0;
-  let DATA=null,root=null,FILLS=[],ADDS=[],ACC={},CACC={},fdb=null,fme=()=>"";
+  let DATA=null,root=null,FILLS=[],ADDS=[],ACC={},CACC={},SMS=[],fdb=null,fme=()=>"";
+  // 방금 온 카드·계좌 문자(아이폰 자동화가 바로 넣은 것, kind=budget_sms) — 하루 한 번 정리되기 전까지 "방금 쓴 돈" 한 줄로 얹어 남은 돈을 즉시 맞춘다.
+  //  DATA.smsThrough(정리된 시각) 뒤의 것만 센다. 끝번호→지갑 대응은 DATA.sms.tails.
+  const smsFold=()=>{const t=DATA&&DATA.smsThrough?Date.parse(DATA.smsThrough):0;return isFinite(t)?t:0};
+  const smsLive=()=>{const f=smsFold();return SMS.filter(x=>Number(x.at)>f&&Number(x.amount))};
+  function applySms(){if(!DATA||!DATA.months)return;const t=todayStr(),m=DATA.months.find(x=>x.start<=t&&t<=x.end)||DATA.months[DATA.months.length-1];
+    for(const mm of DATA.months)for(const wid of ["living","allowance"])if(mm[wid]&&mm[wid].rows)mm[wid].rows=mm[wid].rows.filter(r=>!r._sms);
+    if(!m)return;const tails=(DATA.sms&&DATA.sms.tails)||{},live=smsLive();
+    for(const wid of ["living","allowance"]){const it=live.filter(x=>tails[x.tail]===wid);if(!it.length||!m[wid])continue;
+      m[wid].rows.push({name:"방금 쓴 돈 (정리 전 "+it.length+"건)",icon:"🕒",rec:0,spent:it.reduce((n,x)=>n+Number(x.amount),0),_sms:true})}}
 const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","기타"];
   const st={price:null,simYm:null,simPrice:null,housing:null,mi:0};
 
@@ -223,7 +232,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
       const asOf=m.asOf||t,total=dayDiff(m.start,m.end)+1,elapsed=Math.min(total,Math.max(1,dayDiff(m.start,asOf)+1)),left=Math.max(0,total-elapsed),remain=bud-spent;
       return {left:remain,pct:bud?Math.round(spent/bud*100):0,today:left&&remain>0?Math.floor(remain/left/100)*100:0,days:left,net:rec+carry-spent}};
     const L=W("living"),A=W("allowance"),ym=nowYm();
-    return {asOf:m.asOf||t,period:md(m.start)+"~"+md(m.end),end:m.end,daysLeft:L.days,living:{left:L.left,pct:L.pct,today:L.today},allowance:{left:A.left,pct:A.pct,today:A.today},
+    const sl=smsLive(),fold=smsFold();return {asOf:m.asOf||t,period:md(m.start)+"~"+md(m.end),end:m.end,fold,through:sl.reduce((n,x)=>Math.max(n,Number(x.at)),fold),tails:(DATA.sms&&DATA.sms.tails)||{},daysLeft:L.days,living:{left:L.left,pct:L.pct,today:L.today},allowance:{left:A.left,pct:A.pct,today:A.today},
       cardNext:cardMonthSum(ym),cardMonth:Number(ym.slice(5)),total:L.net+A.net};
   }
   function publishSummary(){
@@ -371,7 +380,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
     st.mi=Math.max(0,DATA.months.findIndex(m=>m.start<=todayStr()&&todayStr()<=m.end));
     if(st.mi<0)st.mi=DATA.months.length-1;
     try{if(window.firebase&&firebase.apps&&firebase.apps.length){fdb=DEMO?memDb():firebase.firestore();const au=firebase.auth();fme=()=>{if(DEMO)return "체험";const u=au.currentUser;return u?(u.displayName||u.email||"").split(" ")[0]:""};
-      fdb.collection("genesis_tasks").where("kind","in",["budget_fill","budget_add","budget_fill_acc","budget_card_acc"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));FILLS=all.filter(x=>x.kind==="budget_fill");ADDS=all.filter(x=>x.kind==="budget_add");ACC=(all.find(x=>x.kind==="budget_fill_acc")||{}).codes||{};CACC=(all.find(x=>x.kind==="budget_card_acc")||{}).months||{};renderMonths()})}}catch{}
+      fdb.collection("genesis_tasks").where("kind","in",["budget_fill","budget_add","budget_fill_acc","budget_card_acc","budget_sms"]).onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));FILLS=all.filter(x=>x.kind==="budget_fill");ADDS=all.filter(x=>x.kind==="budget_add");ACC=(all.find(x=>x.kind==="budget_fill_acc")||{}).codes||{};CACC=(all.find(x=>x.kind==="budget_card_acc")||{}).months||{};SMS=all.filter(x=>x.kind==="budget_sms");applySms();renderMonths()})}}catch{}
     renderAll();
     el.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("bd-sim"))st.simOpen=e.target.open;if(e.target.classList&&e.target.classList.contains("bd-cardd"))st.cardOpen=e.target.open;else if(e.target.classList&&e.target.classList.contains("bd-accd"))st.accOpen=e.target.open},true);
     // 메운 돈 누적: 숫자 수정 · 0으로 · 전체 초기화 (달별 기록은 건드리지 않음)

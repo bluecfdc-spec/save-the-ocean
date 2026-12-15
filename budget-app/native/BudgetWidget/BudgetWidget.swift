@@ -52,6 +52,9 @@ struct Summary: Codable {
     var asOf: String = ""
     var period: String = ""
     var end: String? = nil      // 이번 가계부 달의 마지막 날 "YYYY-MM-DD" (하루 한도를 폰 날짜로 다시 계산하는 데 쓴다)
+    var fold: Double? = nil            // 하루 한 번 정리가 끝난 시각(ms) — 이 전의 문자는 이미 숫자에 들어 있다
+    var through: Double? = nil         // 이 요약에 들어간 가장 늦은 문자의 시각(ms)
+    var tails: [String: String]? = nil // 문자의 끝 네 자리 → "living" / "allowance"
     var daysLeft: Int = 0
     var living: Wallet = Wallet()
     var allowance: Wallet = Wallet()
@@ -62,8 +65,31 @@ struct Summary: Codable {
 
 // 하루 한도와 남은 날은 날짜가 바뀌면 달라지므로, 서버 숫자를 그대로 쓰지 않고 폰의 오늘 날짜로 다시 계산한다.
 //  (가계부 화면과 같은 식: 남은 날 = 오늘 다음 날부터 마지막 날까지, 한도 = 남은 돈 ÷ 남은 날, 100원 아래 버림)
+// 앱의 "가계부에 반영" 동작(SmsIntent.swift)이 폰에 적어 둔 방금 온 문자. 같은 모양을 앱 쪽에도 둔다.
+struct PendingSms: Codable {
+    var k: String
+    var tail: String
+    var a: Int
+    var t: Double
+    var s: Bool
+    var n: String
+}
+
+// 아직 서버 요약에 안 들어간 문자만큼 남은 돈에서 뺀다 → 결제 문자를 받자마자 위젯 숫자가 바뀐다.
+func applyPending(_ s: inout Summary) {
+    guard let tails = s.tails, let text = Shared.get("pending"), let d = text.data(using: .utf8),
+          let list = try? JSONDecoder().decode([PendingSms].self, from: d) else { return }
+    let fold = s.fold ?? 0, through = s.through ?? 0
+    for p in list where p.t > fold && (!p.s || p.t > through) {
+        if tails[p.tail] == "living" { s.living.left -= p.a }
+        else if tails[p.tail] == "allowance" { s.allowance.left -= p.a }
+    }
+}
+
 func live(_ s: Summary?, at date: Date) -> Summary? {
-    guard var s = s, let endText = s.end else { return s }
+    guard var s = s else { return nil }
+    applyPending(&s)
+    guard let endText = s.end else { return s }
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
     let f = DateFormatter()

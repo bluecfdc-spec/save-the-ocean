@@ -20,7 +20,15 @@ export function summarize(data, docs, today) {
     const blank = w => ({ title: w.title, budget: w.budget, balance: null, rows: w.rows.map(r => ({ name: r.name, icon: r.icon, rec: r.rec, spent: 0 })) });
     months.push({ key: fmt(s0).slice(0, 7), start: fmt(s0), end: fmt(en), asOf: today, placeholder: true, living: blank(prev.living), allowance: blank(prev.allowance) });
   }
-  const m = months.find(x => x.start <= today && today <= x.end) || months[months.length - 1];
+  let m = months.find(x => x.start <= today && today <= x.end) || months[months.length - 1]; m = { ...m };
+  // 방금 온 문자(budget_sms) — 정리된 시각(data.smsThrough) 뒤의 것만 "방금 쓴 돈"으로 얹는다 (화면의 applySms 와 같은 규칙)
+  const foldT = data.smsThrough ? Date.parse(data.smsThrough) : 0, fold = Number.isFinite(foldT) ? foldT : 0;
+  const tails = (data.sms && data.sms.tails) || {};
+  const sms = docs.filter(x => x.kind === 'budget_sms' && Number(x.at) > fold && Number(x.amount));
+  for (const wid of ['living', 'allowance']) {
+    const it = sms.filter(x => tails[x.tail] === wid); if (!it.length || !m[wid]) continue;
+    m[wid] = { ...m[wid], rows: m[wid].rows.filter(r => !r._sms).concat({ name: 'sms', rec: 0, spent: it.reduce((n, x) => n + Number(x.amount), 0), _sms: true }) };
+  }
   const extra = docs.filter(x => x.kind === 'budget_fill' || x.kind === 'budget_add');
   const CACC = (docs.find(x => x.kind === 'budget_card_acc') || {}).months || {};
   const fillsOf = wid => ((m[wid] || {}).fills || []).concat(extra.filter(f => f.month === m.key && f.wallet === wid));
@@ -40,6 +48,6 @@ export function summarize(data, docs, today) {
   const ym = today.slice(0, 7);
   const cardNext = names.reduce((n, c) => { const a = (CACC[ym] || {})[c] || {}; return n + (Number(a.base) || 0) + tx.filter(t => t.card === c).map(t => part(t, ym)).filter(x => x && x.at > (Number(a.since) || 0)).reduce((k, x) => k + x.amount, 0); }, 0);
   const L = W('living'), A = W('allowance');
-  return { asOf: m.asOf || today, period: md(m.start) + '~' + md(m.end), end: m.end, daysLeft: L.days, living: { left: L.left, pct: L.pct, today: L.today }, allowance: { left: A.left, pct: A.pct, today: A.today },
+  return { asOf: m.asOf || today, period: md(m.start) + '~' + md(m.end), end: m.end, fold, through: sms.reduce((n, x) => Math.max(n, Number(x.at)), fold), tails, daysLeft: L.days, living: { left: L.left, pct: L.pct, today: L.today }, allowance: { left: A.left, pct: A.pct, today: A.today },
     cardNext, cardMonth: Number(ym.slice(5)), total: L.net + A.net };
 }

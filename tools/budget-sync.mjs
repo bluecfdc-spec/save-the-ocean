@@ -73,8 +73,16 @@ for (const kind of done) {
 try {
   const bd = await col.doc('budget_data').get();
   if (bd.exists) {
-    const q = await col.where('kind', 'in', ['budget_fill', 'budget_add', 'budget_card_acc']).get();
-    const sm = summarize(JSON.parse(bd.data().json), q.docs.map(d => ({ id: d.id, ...d.data() })), kstToday());
+    const bdj = JSON.parse(bd.data().json);
+    // 하루 한 번 정리가 끝난 문자(data.smsThrough 이전)는 지운다 — 이미 가계부 줄에 들어갔으므로 두 번 세지 않게
+    const foldT = bdj.smsThrough ? Date.parse(bdj.smsThrough) : 0;
+    if (Number.isFinite(foldT) && foldT > 0) {
+      const old = await col.where('kind', '==', 'budget_sms').get();
+      let gone = 0; for (const d of old.docs) if (Number(d.data().at) <= foldT) { await d.ref.delete(); gone++; }
+      if (gone) console.log(`정리된 문자 ${gone}건 삭제`);
+    }
+    const q = await col.where('kind', 'in', ['budget_fill', 'budget_add', 'budget_card_acc', 'budget_sms']).get();
+    const sm = summarize(bdj, q.docs.map(d => ({ id: d.id, ...d.data() })), kstToday());
     if (sm) { await col.doc('budget_widget').set({ kind: 'budget_widget', json: JSON.stringify(sm), at: Date.now() }); console.log(`위젯 요약 갱신 완료 (기준일 ${sm.asOf}, 기간 ${sm.period})`); }
   }
 } catch (e) { console.error('위젯 요약 갱신 실패:', e && e.message ? e.message : e); process.exitCode = 1; }
