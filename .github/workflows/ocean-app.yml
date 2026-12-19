@@ -5,8 +5,8 @@
 #  · 수동 실행(Actions → ocean-app → Run workflow)에서 testflight 선택 → 아이폰 서명 후 TestFlight 올리기
 #  필요한 값 (계정이 생긴 뒤, Settings → Secrets and variables → Actions):
 #    시크릿 OCEAN_ASC_KEY_P8 · 변수 OCEAN_ASC_KEY_ID, OCEAN_ASC_ISSUER_ID   (애플)
-#    시크릿 OCEAN_GOOGLE_SERVICES_JSON · OCEAN_GOOGLE_SERVICE_INFO_PLIST (Firebase 앱 설정, base64)
-#    시크릿 OCEAN_ANDROID_KEYSTORE_BASE64 · OCEAN_ANDROID_KEYSTORE_PASSWORD · OCEAN_ANDROID_KEY_ALIAS · OCEAN_ANDROID_KEY_PASSWORD (Play 출시용 AAB)
+#    Firebase 앱 설정: ocean-app/firebase/ 에 파일로 두면 됨(공개돼도 되는 설정) — 또는 시크릿 OCEAN_GOOGLE_SERVICES_JSON · OCEAN_GOOGLE_SERVICE_INFO_PLIST (base64)
+#    시크릿 OCEAN_ANDROID_KEYSTORE_PASSWORD 하나면 AAB 가 만들어짐 (키는 ocean-app/signing/upload.p12, 별칭 upload)
 name: ocean-app
 on:
   push:
@@ -41,7 +41,10 @@ jobs:
           npx cap sync android
       - name: Firebase 설정 (google-services.json, 있으면)
         env: { GS: "${{ secrets.OCEAN_GOOGLE_SERVICES_JSON }}" }
-        run: if [ -n "$GS" ]; then echo "$GS" | base64 --decode > android/app/google-services.json; else echo "google-services.json 없음 — 구글 로그인은 아직 안 됨"; fi
+        run: |
+          if [ -n "$GS" ]; then echo "$GS" | base64 --decode > android/app/google-services.json
+          elif [ -f firebase/google-services.json ]; then cp firebase/google-services.json android/app/google-services.json
+          else echo "google-services.json 없음 — 구글 로그인은 아직 안 됨"; fi
       - name: 시험 APK
         working-directory: ocean-app/android
         env: { VERSION_CODE: "${{ github.run_number }}" }
@@ -64,14 +67,23 @@ jobs:
           RELEASE_KEY_ALIAS: "${{ secrets.OCEAN_ANDROID_KEY_ALIAS }}"
           RELEASE_KEY_PASSWORD: "${{ secrets.OCEAN_ANDROID_KEY_PASSWORD }}"
           VERSION_CODE: "${{ github.run_number }}"
+          GH_TOKEN: "${{ github.token }}"
         run: |
-          if [ -z "$KS" ]; then echo "서명 키 없음 — AAB 는 건너뜀"; exit 0; fi
-          echo "$KS" | base64 --decode > release.keystore
+          # 업로드 키: 시크릿 KS 가 있으면 그것, 없으면 저장소의 ocean-app/signing/upload.p12 (암호는 시크릿 OCEAN_ANDROID_KEYSTORE_PASSWORD 에만)
+          if [ -z "$RELEASE_KEYSTORE_PASSWORD" ]; then echo "서명 키 비밀번호 없음 — AAB 는 건너뜀"; exit 0; fi
+          if [ -n "$KS" ]; then echo "$KS" | base64 --decode > release.keystore; else cp ../signing/upload.p12 release.keystore; fi
+          export RELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-upload}" RELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-$RELEASE_KEYSTORE_PASSWORD}"
           echo "===== 서명 SHA-1 (Firebase 안드로이드 앱에 등록) ====="
           keytool -list -v -keystore release.keystore -alias "$RELEASE_KEY_ALIAS" -storepass "$RELEASE_KEYSTORE_PASSWORD" | grep -E "SHA1|SHA256"
           export RELEASE_KEYSTORE="$PWD/release.keystore"
           ./gradlew bundleRelease --no-daemon
           rm -f release.keystore
+          # 홍균님이 바로 받을 수 있게 릴리스 "ocean-app-aab" 에도 올림 (Play Console 에 이 파일을 올리면 됨)
+          cp app/build/outputs/bundle/release/*.aab ../ocean-rumble.aab
+          gh release delete ocean-app-aab --yes --cleanup-tag 2>/dev/null || true
+          gh release create ocean-app-aab ../ocean-rumble.aab --prerelease --target "${{ github.sha }}" \
+            --title "Ocean Rumble Play 업로드용 AAB (build #${{ github.run_number }})" \
+            --notes "Play Console 에 올리는 파일. 버전 코드 ${{ github.run_number }}. 브랜치 ${{ github.ref_name }}"
       - uses: actions/upload-artifact@v4
         with: { name: ocean-rumble-release-aab, path: ocean-app/android/app/build/outputs/bundle/release/*.aab, if-no-files-found: ignore }
 
@@ -142,7 +154,8 @@ jobs:
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npm run build
           npx cap sync ios
-          if [ -n "$PL" ]; then echo "$PL" | base64 --decode > ios/App/App/GoogleService-Info.plist; else echo "::warning::OCEAN_GOOGLE_SERVICE_INFO_PLIST 없음 — 아이폰 로그인이 안 될 수 있음"; fi
+          if [ -n "$PL" ]; then echo "$PL" | base64 --decode > ios/App/App/GoogleService-Info.plist
+          elif [ -f firebase/GoogleService-Info.plist ]; then cp firebase/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist; else echo "::warning::OCEAN_GOOGLE_SERVICE_INFO_PLIST 없음 — 아이폰 로그인이 안 될 수 있음"; fi
       - name: 수동 서명으로 전환 (앱 타깃만)
         working-directory: ocean-app/ios/App
         run: sed -i '' "s/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; CODE_SIGN_IDENTITY = \"Apple Distribution\"; \"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"Apple Distribution\"; DEVELOPMENT_TEAM = ${APPLE_TEAM_ID}; PROVISIONING_PROFILE_SPECIFIER = \"${PROFILE_NAME}\";/" App.xcodeproj/project.pbxproj
