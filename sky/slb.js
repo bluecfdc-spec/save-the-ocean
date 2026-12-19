@@ -38,7 +38,7 @@
   LB.flagImg = cc => /^[A-Z]{2}$/.test(cc || '') ? '<img class="flag" alt="' + cc + '" src="' + (window.FLAG_BASE || 'https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/') + cc.toLowerCase() + '.svg">' : '';
   const LOCAL_KEY = 'stargraze_best_t';   // 게임(index.html)이 쓰는 이 기기 최고 기록 (초)
   const P = 'spacerumble_sp_';
-  const FREE = 3;                 // 무료 등록 (계정당 평생)
+  const FREE = 3;                 // 무료 등록 (시즌마다 3회 — 2026-12-15, 예전엔 계정당 평생)
   const COOLDOWN_SEC = 20;        // 연속 등록 최소 간격(초) — firestore.rules 와 같은 값
   const MAX_SCORE = 360000;       // 기록 상한 1시간(1/100초 단위) — firestore.rules 와 같은 값
   let db = null;
@@ -109,7 +109,7 @@
 
   // ───────── 프로필 · 계정 상태 ─────────
   //  로그인 전(웹 포함): 이 기기에만 저장 / 로그인 후: 서버(profiles)가 기준, 기기는 사본
-  let acct = lsGet('acct', null);   // { uid, freeUsed, pass: 시즌번호|0, best: {score,total,plays} }
+  let acct = lsGet('acct', null);   // { uid, freeUsed, fs: 무료 횟수를 센 시즌, pass: 시즌번호|0, best: {score,total,plays} }
   LB.profile = function () { const p = lsGet('profile', null); return p && p.name && p.flag && p.faction ? p : null; };
   const setProfileLocal = p => { lsSet('profile', p); };
   LB.clearLocal = function () { ['profile', 'acct', 'lastsub'].forEach(k => localStorage.removeItem(P + k)); acct = null; };
@@ -131,7 +131,7 @@
       if (pf.exists) { const v = pf.data(); setProfileLocal({ name: v.name, flag: v.flag, faction: v.faction, uid, server: true }); }
       else { const lp = LB.profile(); if (lp) setProfileLocal(Object.assign({}, lp, { uid, server: false })); }
       const b = bs.exists ? bs.data() : null;
-      acct = { uid, freeUsed: ac.exists ? (ac.data().freeUsed | 0) : 0, hasAcct: ac.exists, pass: ps.exists ? s.n : 0,
+      acct = { uid, freeUsed: ac.exists && (ac.data().fs | 0) === s.n ? (ac.data().freeUsed | 0) : 0, fs: s.n, hasAcct: ac.exists, pass: ps.exists ? s.n : 0,
         best: b ? { score: b.score | 0, total: b.total | 0, plays: b.plays | 0 } : null };
       lsSet('acct', acct);
       return acct;
@@ -140,7 +140,8 @@
   const myAcct = () => (acct && acct.uid === authUid()) ? acct : null;
   LB.hasPass = () => { const a = myAcct(); return !!(a && a.pass === SEASON().n); };
   LB.setPass = n => { const a = myAcct(); if (a) { a.pass = n; lsSet('acct', a); } };
-  LB.freeLeft = function () { const a = myAcct(); return a ? Math.max(0, FREE - a.freeUsed) : FREE; };
+  const usedNow = a => (a && a.fs === SEASON().n ? a.freeUsed | 0 : 0);   // 시즌이 바뀌면 무료 횟수는 0부터 다시
+  LB.freeLeft = function () { const a = myAcct(); return a ? Math.max(0, FREE - usedNow(a)) : FREE; };
   LB.FREE = FREE;
   // 등록 현황 한 줄: { kind: 'pass'|'free'|'none'|'web', left, end }
   LB.status = function () {
@@ -234,7 +235,8 @@
     let a = myAcct(); if (!a) a = await LB.loadAccount(); if (!a) return { ok: false, reason: 'offline' };
     const p = LB.profile(); if (!p || !p.server) return { ok: false, reason: 'no-profile' };
     const paid = LB.hasPass();
-    if (!paid && a.freeUsed >= FREE) return { ok: false, reason: 'limit' };
+    const used = usedNow(a);
+    if (!paid && used >= FREE) return { ok: false, reason: 'limit' };
     const lastAt = lsGet('lastsub', 0);
     if (Date.now() - lastAt < COOLDOWN_SEC * 1000) return { ok: false, reason: 'cooldown' };
     const s = SEASON(), fv = firebase.firestore.FieldValue;
@@ -242,13 +244,13 @@
     const nb = { score: Math.max(old.score, score), total: old.total + score, plays: old.plays + 1 };
     try {
       const b = db.batch();
-      b.set(db.collection('sp_accounts').doc(uid), { freeUsed: a.freeUsed + (paid ? 0 : 1), last: fv.serverTimestamp(), lastScore: score });
+      b.set(db.collection('sp_accounts').doc(uid), { freeUsed: used + (paid ? 0 : 1), fs: s.n, last: fv.serverTimestamp(), lastScore: score });
       b.set(db.collection(bestCol(s.n)).doc(uid), { uid, name: p.name, flag: p.flag, faction: p.faction, score: nb.score, total: nb.total, plays: nb.plays, date });
       b.set(db.collection(warCol(s.n, p.faction)).doc(), { uid, score, faction: p.faction, date });
       const r = await timeout(b.commit().then(() => true), 15000);
       if (!r) return { ok: false, reason: 'timeout' };
       lsSet('lastsub', Date.now());
-      a.freeUsed += paid ? 0 : 1; a.hasAcct = true; a.best = nb; lsSet('acct', a);
+      a.freeUsed = used + (paid ? 0 : 1); a.fs = s.n; a.hasAcct = true; a.best = nb; lsSet('acct', a);
       const isBest = score > old.score;
       // 기억해 둔 순위판·점령전 합계에 바로 반영 (다시 읽지 않음)
       try {
@@ -262,7 +264,7 @@
       if (e && e.code === 'permission-denied') {   // 서버가 거절: 다른 기기에서 횟수를 썼거나 20초 안 지남 → 최신 상태 다시 읽기
         lsSet('lastsub', Date.now()); const wasNew = !a.hasAcct; await LB.loadAccount();
         // 새 계정인데 거절 = 예전에 지운 같은 스토어 계정 (무료 3회를 이미 씀)
-        if (wasNew && acct && !acct.hasAcct && !LB.hasPass()) { acct.freeUsed = FREE; lsSet('acct', acct); }
+        if (wasNew && acct && !acct.hasAcct && !LB.hasPass()) { acct.freeUsed = FREE; acct.fs = SEASON().n; lsSet('acct', acct); }
         return { ok: false, reason: !LB.hasPass() && LB.freeLeft() <= 0 ? 'limit' : 'denied' };
       }
       return { ok: false, reason: 'offline' };

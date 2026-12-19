@@ -7,7 +7,7 @@
 window.TR_RANK = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, t = LB.t, num = LB.num;
-  var PRICE = function () { return window.PASS ? PASS.price() : '₩2,900'; };
+  var PRICE = function () { return window.PASS ? PASS.price() : '₩1,900'; };
   var last = { score: 0, date: '', done: true }, toastT = 0;
   function toast(msg) { var el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2800); }
   var needLogin = function () { return !!(window.AUTH && AUTH.required() && !AUTH.user()); };

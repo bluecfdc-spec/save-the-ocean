@@ -70,24 +70,27 @@ service cloud.firestore {
       return request.auth.token.firebase.identities[request.auth.token.firebase.sign_in_provider][0];
     }
     function burnedBase() {
-      return exists(/databases/$(database)/documents/burned/$(providerSub()))
-        ? get(/databases/$(database)/documents/burned/$(providerSub())).data.freeUsed : 0;
+      return (exists(/databases/$(database)/documents/burned/$(providerSub()))
+          && get(/databases/$(database)/documents/burned/$(providerSub())).data.get('fs', 0) == season())
+        ? get(/databases/$(database)/documents/burned/$(providerSub())).data.freeUsed : 0;   // 지운 계정의 횟수도 그 시즌에만 이어짐
     }
     function okScore(s) { return s is int && s > 0 && s <= 3000000; }
 
-    // ── 계정: 무료 등록 횟수(평생 3회) · 마지막 등록 시각(20초에 1번) · 방금 올린 점수 ──
+    // ── 계정: 무료 등록 횟수(시즌마다 3회 — fs 가 지금 시즌일 때만 이어 세고, 시즌이 바뀌면 0부터. 2026-12-15) · 마지막 등록 시각(20초에 1번) · 방금 올린 점수 ──
     match /accounts/{uid} {
       allow read: if anyUser() && request.auth.uid == uid;
       allow create: if storeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.keys().hasOnly(['freeUsed', 'fs', 'last', 'lastScore'])
         && request.resource.data.last == request.time && okScore(request.resource.data.lastScore)
+        && request.resource.data.fs == season()
         && request.resource.data.freeUsed == burnedBase() + (paid(uid) ? 0 : 1)
         && request.resource.data.freeUsed <= 3;
       allow update: if storeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.keys().hasOnly(['freeUsed', 'fs', 'last', 'lastScore'])
         && request.resource.data.last == request.time && okScore(request.resource.data.lastScore)
         && request.time > resource.data.last + duration.value(20, 's')
-        && request.resource.data.freeUsed == resource.data.freeUsed + (paid(uid) ? 0 : 1)
+        && request.resource.data.fs == season()
+        && request.resource.data.freeUsed == (resource.data.get('fs', 0) == season() ? resource.data.freeUsed : 0) + (paid(uid) ? 0 : 1)
         && request.resource.data.freeUsed <= 3;
     }
     function acct() { return getAfter(/databases/$(database)/documents/accounts/$(request.auth.uid)).data; }
@@ -150,22 +153,25 @@ service cloud.firestore {
     match /tk_burned/{sub} { allow read, write: if false; }
     function tkPaid(uid) { return exists(/databases/$(database)/documents/tk_passes/$(uid + sfx())); }
     function tkBurnedBase() {
-      return exists(/databases/$(database)/documents/tk_burned/$(providerSub()))
-        ? get(/databases/$(database)/documents/tk_burned/$(providerSub())).data.freeUsed : 0;
+      return (exists(/databases/$(database)/documents/tk_burned/$(providerSub()))
+          && get(/databases/$(database)/documents/tk_burned/$(providerSub())).data.get('fs', 0) == season())
+        ? get(/databases/$(database)/documents/tk_burned/$(providerSub())).data.freeUsed : 0;   // 지운 계정의 횟수도 그 시즌에만 이어짐
     }
     function tkScore(s) { return s is int && s > 0 && s <= 1000000; }
     match /tk_accounts/{uid} {
       allow read: if anyUser() && request.auth.uid == uid;
       allow create: if storeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.keys().hasOnly(['freeUsed', 'fs', 'last', 'lastScore'])
         && request.resource.data.last == request.time && tkScore(request.resource.data.lastScore)
+        && request.resource.data.fs == season()
         && request.resource.data.freeUsed == tkBurnedBase() + (tkPaid(uid) ? 0 : 1)
         && request.resource.data.freeUsed <= 3;
       allow update: if storeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.keys().hasOnly(['freeUsed', 'fs', 'last', 'lastScore'])
         && request.resource.data.last == request.time && tkScore(request.resource.data.lastScore)
         && request.time > resource.data.last + duration.value(20, 's')
-        && request.resource.data.freeUsed == resource.data.freeUsed + (tkPaid(uid) ? 0 : 1)
+        && request.resource.data.fs == season()
+        && request.resource.data.freeUsed == (resource.data.get('fs', 0) == season() ? resource.data.freeUsed : 0) + (tkPaid(uid) ? 0 : 1)
         && request.resource.data.freeUsed <= 3;
     }
     function tkAcct() { return getAfter(/databases/$(database)/documents/tk_accounts/$(request.auth.uid)).data; }
@@ -223,22 +229,25 @@ service cloud.firestore {
     match /sp_burned/{sub} { allow read, write: if false; }
     function spPaid(uid) { return exists(/databases/$(database)/documents/sp_passes/$(uid + sfx())); }
     function spBurnedBase() {
-      return exists(/databases/$(database)/documents/sp_burned/$(providerSub()))
-        ? get(/databases/$(database)/documents/sp_burned/$(providerSub())).data.freeUsed : 0;
+      return (exists(/databases/$(database)/documents/sp_burned/$(providerSub()))
+          && get(/databases/$(database)/documents/sp_burned/$(providerSub())).data.get('fs', 0) == season())
+        ? get(/databases/$(database)/documents/sp_burned/$(providerSub())).data.freeUsed : 0;   // 지운 계정의 횟수도 그 시즌에만 이어짐
     }
     function spScore(s) { return s is int && s > 0 && s <= 360000; }
     match /sp_accounts/{uid} {
       allow read: if anyUser() && request.auth.uid == uid;
       allow create: if storeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.keys().hasOnly(['freeUsed', 'fs', 'last', 'lastScore'])
         && request.resource.data.last == request.time && spScore(request.resource.data.lastScore)
+        && request.resource.data.fs == season()
         && request.resource.data.freeUsed == spBurnedBase() + (spPaid(uid) ? 0 : 1)
         && request.resource.data.freeUsed <= 3;
       allow update: if storeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['freeUsed', 'last', 'lastScore'])
+        && request.resource.data.keys().hasOnly(['freeUsed', 'fs', 'last', 'lastScore'])
         && request.resource.data.last == request.time && spScore(request.resource.data.lastScore)
         && request.time > resource.data.last + duration.value(20, 's')
-        && request.resource.data.freeUsed == resource.data.freeUsed + (spPaid(uid) ? 0 : 1)
+        && request.resource.data.fs == season()
+        && request.resource.data.freeUsed == (resource.data.get('fs', 0) == season() ? resource.data.freeUsed : 0) + (spPaid(uid) ? 0 : 1)
         && request.resource.data.freeUsed <= 3;
     }
     function spAcct() { return getAfter(/databases/$(database)/documents/sp_accounts/$(request.auth.uid)).data; }

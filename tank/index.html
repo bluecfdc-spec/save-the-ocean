@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* 시험판도 새 버전이 올라오면 저절로 새로 열기 */
-(function () { var BUILD = '188'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
+(function () { var BUILD = '189'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -220,13 +220,13 @@
 <script>/* 블록을 끌 때 화면이 같이 밀리지 않게 */ document.addEventListener('touchmove', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('touchstart', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', function (e) { e.preventDefault(); });</script>
 <script src="sfx.js?v=44"></script>
 <script src="next.js?v=94"></script>
-<script src="tlb.js?v=1"></script>
+<script src="tlb.js?v=2"></script>
 <script>/* 점령전 지도 설정 (warmap.js) — 땅 전장. 세력 줄을 누르면 내 세력이 바뀐다 */
 window.WARMAP_CFG = { kind: 'land', bg: 'assets/v2/war_bg.jpg?v=1', big: 'assets/v2/war_tank.png?v=1', small: 'assets/v2/war_inf.png?v=1', base: 30000, hint: '세력을 누르면 내 세력이 바뀌어요',
   fmt: function (n) { return LB.num(n) + '점'; },
   mine: function () { var f = LB.facByKey(localStorage.getItem('tank_fac') || 'solar'); return f ? f.id : 3; },
   onPick: function (k) { var b = document.querySelector('.fac[data-f="' + k + '"]'); if (b) b.click(); } };</script>
 <script src="warmap.js?v=1"></script>
-<script src="tui.js?v=2"></script>
+<script src="tui.js?v=3"></script>
 </body>
 </html>
