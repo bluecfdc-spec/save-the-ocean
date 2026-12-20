@@ -1,0 +1,36 @@
+# 크림이네 가계부 → 앱스토어 심사 준비·제출 (App Store Connect API, Mac 없이)
+#  - Actions → budget-app-store → Run workflow → mode: status(읽기만) / prepare(채우기) / submit(제출)
+#  - 열쇠는 TestFlight 올리기와 같은 OCEAN_ASC_* · 심사용 체험 계정 비밀번호는 실행 중에만 만들어 애플에만 적는다(기록·저장소에 안 남김)
+name: budget-app-store
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'status / prepare / submit', default: 'status', required: true }
+
+concurrency: { group: budget-app-store, cancel-in-progress: false }
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ vars.OCEAN_ASC_KEY_ID || secrets.RUMBLE_ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.OCEAN_ASC_ISSUER_ID || secrets.RUMBLE_ASC_ISSUER_ID }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 열쇠
+        env: { P8: "${{ secrets.OCEAN_ASC_KEY_P8 || secrets.RUMBLE_ASC_KEY_P8 }}" }
+        run: |
+          [ -n "$P8" ] || { echo "::error::[열쇠없음] OCEAN_ASC_KEY_P8"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/k.p8"
+          else printf '%s' "$P8" | tr -d ' \n\r' | base64 --decode > "$RUNNER_TEMP/keys/k.p8"; fi
+          echo "KEY_PATH=$RUNNER_TEMP/keys/k.p8" >> "$GITHUB_ENV"
+      - run: python3 -m pip install --quiet 'pyjwt[crypto]' requests
+      - name: 앱스토어 작업
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: python3 budget-app/tools/store.py
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
