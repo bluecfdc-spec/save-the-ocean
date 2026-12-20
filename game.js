@@ -174,6 +174,7 @@
   }
   function renderReg() {
     const p = LB.profile(), f = p && WAR.byId(p.faction);
+    if (typeof renderPassChip === 'function') try { renderPassChip(); } catch (e) {}
     panelFaction();
     regRow.style.display = TEST ? 'none' : '';
     profLine.innerHTML = p && f ? '<span class="pf-flag">' + WAR.flagEmoji(p.flag) + '</span><b class="pf-name">' + LB.escape(p.name) + '</b><span class="pf-fac" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><i>' + t('f.' + f.key) + '</i></span>' : '';
@@ -262,6 +263,23 @@
     if (LB.hasPass()) { const next = afterPass; closePassBox(); if (next) next(); }
   });
   function buyPass(then) { openPassBox(then); }
+  // 시작 화면 위 가운데 상태 표시: 남은 무료 등록 / 이용권 사용 중 — 누르면 결제 화면 (무료가 남아 있어도 미리 살 수 있음)
+  const pcEl = document.getElementById('passChip');
+  function renderPassChip() {
+    const price = window.PASS ? PASS.price() : '₩1,900', st = LB.status();
+    let a, b, has = false;
+    if (!LB.canPost() || !window.AUTH || !AUTH.user()) { a = t('pc.freeWeb', { m: LB.FREE }); b = t('pc.buy', { p: price }); }
+    else if (st.kind === 'pass') { has = true; a = t('pc.has'); b = t('pc.until', { d: st.end }); }
+    else if (st.kind === 'free') { a = t('pc.free', { n: st.left, m: st.total }); b = t('pc.buy', { p: price }); }
+    else { a = t('pc.zero'); b = t('pc.buy', { p: price }); }
+    if (LB.canPost() && window.AUTH && !AUTH.user()) a = t('pc.free', { n: LB.FREE, m: LB.FREE });
+    document.getElementById('pc1').textContent = a; document.getElementById('pc2').textContent = b;
+    pcEl.classList.toggle('has', has);
+  }
+  pcEl.addEventListener('click', () => { if (pcEl.classList.contains('has')) { showToast(t('reg.pass', { d: LB.seasonInfo().end })); return; } openPassBox(null); });
+  renderPassChip();
+  document.addEventListener('i18n:change', renderPassChip);
+  setInterval(() => { if (state !== 'play') renderPassChip(); }, 3000);
   if (new URLSearchParams(location.search).get('preview') === 'pass') setTimeout(() => openPassBox(null), 600);
 
   // ───────────── 프로필 (아이디 · 국기 · 세력) ─────────────
