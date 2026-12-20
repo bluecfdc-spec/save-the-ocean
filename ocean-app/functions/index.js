@@ -215,3 +215,36 @@ exports.budgetStop = onMessagePublished({ topic: 'budget-stop', region: 'asia-no
   await client.request({ url, method: 'PUT', data: { billingAccountName: '' } });
   console.warn(`예산 초과 (${d.costAmount} > ${d.budgetAmount}) — ${BILLING_PROJECT} 결제 계정을 떼어 냄`);
 });
+
+// ───────── 결제 계정 전체 차단 (2026-12-20 홍균님 제안: "다 묶어 2만원쯤") ─────────
+//  예산(결제 계정 전체 합계, ₩20,000) 알림이 주제 'budget-stop-all' 로 오면, 실제 쓴 돈이 예산을 넘었을 때
+//  같은 결제 계정에 붙은 프로젝트를 모두 결제 계정에서 떼어 낸다 (크림톡 등 다른 서비스도 멈춤).
+//  · 켜는 조건: 홍균님이 "다른 서비스도 같이 멈춰도 된다"고 한 번 확인 + 예산을 이 주제에 연결
+//  · 필요 권한: 이 함수의 서비스 계정에 결제 계정 '결제 계정 뷰어' + 각 프로젝트 '프로젝트 결제 관리자'
+//  · 권한이 없는 프로젝트는 건너뛰고 기록만 남긴다. 오션은 맨 마지막에 끊는다.
+exports.budgetStopAll = onMessagePublished({ topic: 'budget-stop-all', region: 'asia-northeast3', maxInstances: 1 }, async ev => {
+  const d = (ev.data && ev.data.message && ev.data.message.json) || {};
+  console.log('전체 예산 알림', JSON.stringify({ cost: d.costAmount, budget: d.budgetAmount, name: d.budgetDisplayName }));
+  if (!(typeof d.costAmount === 'number' && typeof d.budgetAmount === 'number' && d.costAmount > d.budgetAmount)) return;
+  const client = await new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-billing'] }).getClient();
+  const api = 'https://cloudbilling.googleapis.com/v1/';
+  const own = await client.request({ url: `${api}${BILLING_PROJECT}/billingInfo` });
+  const account = own.data.billingAccountName;
+  let names = [];
+  if (account) {
+    let pageToken = '';
+    do {
+      const r = await client.request({ url: `${api}${account}/projects`, params: pageToken ? { pageToken } : {} });
+      for (const p of r.data.projectBillingInfo || []) if (p.billingEnabled) names.push(p.name);
+      pageToken = r.data.nextPageToken || '';
+    } while (pageToken);
+  }
+  names = names.filter(n => n !== BILLING_PROJECT);
+  if (own.data.billingEnabled) names.push(BILLING_PROJECT);
+  for (const n of names) {
+    try {
+      await client.request({ url: `${api}${n}/billingInfo`, method: 'PUT', data: { billingAccountName: '' } });
+      console.warn(`전체 예산 초과 (${d.costAmount} > ${d.budgetAmount}) — ${n} 결제 계정을 떼어 냄`);
+    } catch (e) { console.error(`${n} 결제 끊기 실패: ${e.message}`); }
+  }
+});
