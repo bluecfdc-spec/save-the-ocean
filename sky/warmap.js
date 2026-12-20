@@ -256,14 +256,14 @@
 
   // 카드 하나(제목 + 지도 + 세력별 누적 점수)를 el 안에 만든다
   WM.mount = function (el) {
-    el.innerHTML = '<div class="war-title"></div><canvas class="war-map"></canvas><div class="war-rows"></div><div class="note war-note"></div>';
+    el.innerHTML = '<div class="war-title"></div><canvas class="war-map"></canvas><div class="war-pick">' + (CFG.pick || '세력을 선택하세요') + '</div><div class="war-rows"></div><div class="note war-note"></div>';
     el.querySelector('.war-rows').addEventListener('click', function (e) { var b = e.target.closest('.war-row'); if (b && CFG.onPick) { CFG.onPick(WM.byId(b.dataset.f).key); WM.repaint(); } });
     mounts.push(el); paint(el);
   };
   function paint(el) {
     if (!el.clientWidth) return;   // 숨겨진 탭은 건너뜀
     var s = LB.seasonInfo(), sum = last ? last.reduce(function (a, t) { return a + t.w; }, 0) : 0, mine = CFG.mine ? CFG.mine() : 0;
-    var title = el.querySelector('.war-title'), rows = el.querySelector('.war-rows'), cv = el.querySelector('.war-map'), note = el.querySelector('.war-note');
+    var title = el.querySelector('.war-title'), rows = el.querySelector('.war-rows'), cv = el.querySelector('.war-map'), note = el.querySelector('.war-note'), pick = el.querySelector('.war-pick');
     title.textContent = '시즌 ' + s.n + ' 점령전 · ' + s.start + ' – ' + s.end;
     rows.innerHTML = WM.FACTIONS.map(function (f) {
       var row = last ? last.filter(function (x) { return x.f === f.id; })[0] || {} : {}, tt = row.total || 0, w = row.w || 0;
@@ -271,9 +271,15 @@
     }).join('');
     note.textContent = last === null ? '점령전 현황을 불러오지 못했어요.' : (typeof CFG.hint === 'function' ? CFG.hint() : CFG.hint || '');
     var cs = getComputedStyle(el), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    var availW = el.clientWidth - padX, availH = el.clientHeight - padY - title.offsetHeight - rows.offsetHeight - note.offsetHeight - 18;
+    var availW = el.clientWidth - padX;
     cv.style.width = availW + 'px';
-    WM.draw(cv, last || [], Math.max(90, Math.min(availH > 60 ? availH : availW * GH / GW, availW * 0.95)));
+    // 지도 높이 = 칸 높이 − (제목·세력 문구·세력 줄·안내 줄). 작은 폰에서 모자라면 안내 줄을 숨긴다 (위 제목·아래 줄이 잘리지 않게) — 2026-12-20
+    var outer = function (k) { if (!k || k.style.display === 'none') return 0; var ks = getComputedStyle(k); return k.offsetHeight + parseFloat(ks.marginTop) + parseFloat(ks.marginBottom); };
+    note.style.display = '';
+    var free = function () { return el.clientHeight - padY - outer(title) - outer(pick) - outer(rows) - outer(note) - 4; };
+    var availH = free();
+    if (el.clientHeight && availH < 80 && note.offsetHeight) { note.style.display = 'none'; availH = free(); }
+    WM.draw(cv, last || [], el.clientHeight ? Math.max(48, Math.min(availH, availW * 0.95)) : availW * GH / GW);
   }
   WM.repaint = function () { mounts.forEach(paint); };
   // 시즌은 3등분에서 시작: 세력마다 기본 점수(BASE)를 깔고, 올라온 점수만큼 전선이 밀린다

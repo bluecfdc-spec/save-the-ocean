@@ -7,7 +7,7 @@ window.APP_CONFIG = {
   rcGoogleKey: "",         // "goog_..."
   // 시즌 이용권 상품 ID (App Store: 자동 갱신 안 되는 구독 / Google Play: 일회성 상품 — 같은 ID)
   productId: "tank_season_pass",
-  fallbackPrice: { ko: "₩1,900" },
+  fallbackPrice: { ko: "₩3,900" },
   // 결제 확인 서버 (Firebase Functions, 서울) — 오션럼블과 같은 서버, 탱크럼블 전용 함수 이름
   functionsBase: "https://asia-northeast3-save-the-ocean-a96f1.cloudfunctions.net",
   fnClaim: "tankClaimPass",
