@@ -165,6 +165,8 @@
     --rp-bar-bg: linear-gradient(90deg, #241a0c, #4a3818 50%, #241a0c); --rp-plate: linear-gradient(#3a2c14, #1a1206);
     --rp-card: linear-gradient(160deg, #3a2f1a, #15110a); --rp-li: rgba(255,212,81,.1); --rp-soft: #cfc6ab; --rp-dim: #9a8f78; --rp-stat: #9be37a; --rp-glow: #ff9a1f; }
   body.ingame .rp-medal { display: none; }
+  /* 그림 시작 버튼 자리 (오션 start_btn.png 처럼 3:1, 글자는 그림 안) — 그림이 오면 #go 에 class="imgbtn" 만 붙이면 됨 */
+  #title .btn.go.imgbtn { width: min(88%, 380px); aspect-ratio: 3 / 1; padding: 0; border: 0; border-image: none; background: url(assets/v2/start_btn.png?v=1) center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 14px #ffcb3b77); }
   #title .rp-bar { margin-top: 2px; }
   #quitBtn.armed { background: #c0392b; border-color: #ffb3a8; box-shadow: 0 0 12px #ff5a4a; opacity: 1; }
 </style>

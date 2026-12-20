@@ -351,6 +351,9 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* 시작 화면: START와 멀티플레이를 반씩 한 줄에 — 점령전 판 크기를 오션·탱크와 같게 (홍균님 12/20) */
 #overlay.home.hm #ovBtns #go,#overlay.home.hm #ovBtns #mpB{flex:1 1 0!important;width:auto!important;height:58px!important;min-height:0!important;padding:0 6px!important;line-height:1!important}
 #overlay.home.hm #ovBtns #go{font-size:22px!important;letter-spacing:.08em}
+/* 그림 버튼 자리 (3:1, 글자는 그림 안) — 그림이 오면 #go·#mpB 에 class="imgbtn" 만 붙이면 됨 */
+#overlay.home.hm #ovBtns .imgbtn{height:auto!important;aspect-ratio:3/1;font-size:0!important;color:transparent!important;text-shadow:none!important;background:url(assets/start_btn.png?v=1) center/contain no-repeat!important;filter:drop-shadow(0 3px 8px #000a)}
+#overlay.home.hm #ovBtns #mpB.imgbtn{background-image:url(assets/multi_btn.png?v=1)!important}
 #overlay.home.hm #ovBtns #mpB{font-size:17px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:url(assets/btn_off.png?v=44) center/100% 100% no-repeat!important;color:#ffe39a;text-shadow:0 2px 3px #000}
 #overlay.ov #gap{max-width:none;white-space:nowrap}
 #overlay:not(.hm):not(.ov) .rp-medal,#overlay:not(.hm) .rp-bar{display:none}
