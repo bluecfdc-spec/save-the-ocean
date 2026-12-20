@@ -32,7 +32,9 @@ def soft(method, path, **kw):
     except Exception: j = {}
     return r.status_code, j
 
-apps = call('GET', '/v1/apps', params={'filter[bundleId]': BUNDLE})['data']
+allapps = call('GET', '/v1/apps', params={'limit': 50})['data']
+for x in allapps: print('[전체앱]', x['attributes'].get('bundleId'), x['attributes'].get('name'))
+apps = [x for x in allapps if x['attributes'].get('bundleId') == BUNDLE]
 if not apps: print('::error::[앱없음] App Store Connect 에 앱 레코드가 없습니다'); sys.exit(1)
 app = apps[0]; AID = app['id']; a = app['attributes']
 print('[앱] id=%s 이름=%s sku=%s 기본언어=%s' % (AID, a.get('name'), a.get('sku'), a.get('primaryLocale')))
