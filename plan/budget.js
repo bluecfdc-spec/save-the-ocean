@@ -171,7 +171,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
 
   // ───── 생활비 · 용돈 표 ─────
   function wallet(w,m,wid){
-    const spent=w.rows.reduce((n,r)=>n+(r.spent||0),0),rec=w.rows.reduce((n,r)=>n+(r.rec||0),0);
+    const spent=w.rows.reduce((n,r)=>n+(r.spent||0),0),rec=w.budget!=null?w.budget:w.rows.reduce((n,r)=>n+(r.rec||0),0); // 합계·남은 한도는 그달 실제 예산 기준
     // 채운 돈: 아래 '채운 금액' 칸(budget_fill) + 예전 위쪽 '추가 금액'(budget_add)도 같은 돈으로 합쳐서 봄
     const fills=(w.fills||[]).map(f=>({...f,fixed:true})).concat(FILLS.concat(ADDS.map(x=>({...x,code:x.code||"추가 금액"}))).filter(f=>f.month===m.key&&f.wallet===wid).sort((a,b)=>(a.at||0)-(b.at||0)));
     const carry=(w.carry||[]),carrySum=carry.reduce((n,c)=>n+(Number(c.amount)||0),0);
