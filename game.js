@@ -229,14 +229,40 @@
     showToast(t(SUBMIT_ERR[r.reason] || 'toast.submitFail'));
   }
   // 시즌 이용권 결제 (앱: 스토어 결제 → 결제 확인 서버 → 이용권 생김)
-  async function buyPass(then) {
-    if (!window.PASS || !PASS.available()) { showToast(t('toast.webOnly')); return; }
-    regBtn.disabled = true; regBtn.textContent = t('pass.buying');
-    const r = await PASS.buy();
-    renderReg();
-    if (r.ok) { showToast(t('pass.done', { d: LB.seasonInfo().end })); if (then) then(); }
-    else if (r.reason !== 'cancelled') showToast(t('pass.err.' + (r.reason || 'error')) || t('toast.purchaseFail'));
+  //  무료 3회를 다 쓰면 먼저 우리 결제 화면(무엇을 사는지·가격·끝나는 날)을 보여 주고, [결제] 를 누르면 스토어 결제 창이 뜬다.
+  //  웹·보기용(?preview=pass): 같은 화면을 보여 주되 결제는 하지 않는다.
+  const passBox = document.getElementById('passBox'), pbBuy = document.getElementById('pbBuy');
+  let afterPass = null;
+  function passStore() { const pl = window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform(); return pl === 'ios' || pl === 'android' ? pl : 'web'; }
+  function openPassBox(then) {
+    afterPass = then || null;
+    const live = !!(window.PASS && PASS.available()), si = LB.seasonInfo(), price = window.PASS ? PASS.price() : '₩1,900';
+    passBox.classList.toggle('demo', !live);
+    document.getElementById('pbSeason').textContent = t('pb.season', { n: si.n, a: si.start, b: si.end });
+    document.getElementById('pbPrice').textContent = price;
+    document.getElementById('pbStat').textContent = live ? statusText() : t('reg.none', { p: price });
+    document.getElementById('pbFine').textContent = t('pb.fine', { b: si.end, s: t('pb.store.' + passStore()) });
+    pbBuy.disabled = false; pbBuy.textContent = t('pb.buy', { p: price });
+    document.getElementById('pbRestore').style.display = live ? '' : 'none';
+    passBox.classList.add('show');
   }
+  function closePassBox() { passBox.classList.remove('show'); afterPass = null; renderReg(); }
+  document.getElementById('pbClose').addEventListener('click', closePassBox);
+  pbBuy.addEventListener('click', async () => {
+    if (!window.PASS || !PASS.available()) { showToast(t('pb.demoTap')); return; }
+    pbBuy.disabled = true; pbBuy.textContent = t('pass.buying');
+    const r = await PASS.buy();
+    pbBuy.disabled = false; pbBuy.textContent = t('pb.buy', { p: PASS.price() });
+    if (r.ok) { const next = afterPass; closePassBox(); showToast(t('pass.done', { d: LB.seasonInfo().end })); if (next) next(); }
+    else if (r.reason !== 'cancelled') showToast(t('pass.err.' + (r.reason || 'error')) || t('toast.purchaseFail'));
+  });
+  document.getElementById('pbRestore').addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true; const r = await PASS.restore(); b.disabled = false;
+    showToast(r.ok && r.found ? t('toast.restored') : r.ok ? t('toast.restoreNone') : t('toast.purchaseFail'));
+    if (LB.hasPass()) { const next = afterPass; closePassBox(); if (next) next(); }
+  });
+  function buyPass(then) { openPassBox(then); }
+  if (new URLSearchParams(location.search).get('preview') === 'pass') setTimeout(() => openPassBox(null), 600);
 
   // ───────────── 프로필 (아이디 · 국기 · 세력) ─────────────
   const profEl = document.getElementById('profile'), profName = document.getElementById('profName');
