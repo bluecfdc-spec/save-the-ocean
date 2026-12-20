@@ -59,6 +59,14 @@ for u in users:
     else: added += 1
 print(f"테스터: 새로 넣음 {added} · 이미 있음 {already} · 실패 {failed}")
 
+# 테스터 상태 확인 + 초대가 안 받아진 사람에게 초대 메일 다시 보내기 (이름·메일은 찍지 않음)
+ts = must("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200")["data"]
+for n, t in enumerate(ts, 1):
+    a = t["attributes"]; print(f"테스터 {n}: 상태 {a.get('state')} · 초대 방식 {a.get('inviteType')}")
+    if a.get("state") not in ("INSTALLED", "ACCEPTED"):
+        d, st, errs = call("POST", "/v1/betaTesterInvitations", {"data": {"type": "betaTesterInvitations",
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}, "betaTester": {"data": {"type": "betaTesters", "id": t["id"]}}}}})
+        print(f"  초대 메일 다시 보내기:", "보냄" if d is not None else f"실패 {st} {errs}")
 builds = must("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=5&include=buildBetaDetail")
 detail = {i["id"]: i["attributes"] for i in builds.get("included", []) if i["type"] == "buildBetaDetails"}
 for b in builds["data"]:
