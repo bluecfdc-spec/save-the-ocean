@@ -30,11 +30,35 @@ function kindOf(text) {
   if (d && typeof d === 'object' && Array.isArray(d.items) && d.items.length && !d.months) return { d, kind: 'subs_data', n: d.items.length + '건' };
   // 정리할 것(보안·비용 정리 목록): { updated, clean: [{ id, order, title, risk, lose, how, url, hold }] } — plan/ 의 🧹 정리 탭이 읽는다
   if (d && typeof d === 'object' && Array.isArray(d.clean) && d.clean.length && !d.months && !d.items) return { d, kind: 'clean_data', n: d.clean.length + '건' };
+  // 정리할 것에 '더하기': { updated, clean_add: [{ id, title, risk, lose, how, url, hold, group }], before? } — 지금 목록은 그대로 두고 id 가 같으면 바꾸고 없으면 더한다.
+  //  (Claude 는 지금 목록을 읽을 수 없으므로, 통째로 바꾸지 않고 더할 때 쓴다.) before = 정규식 글자: 묶음·제목이 여기 맞는 첫 항목 바로 앞에 넣는다. 없으면 맨 뒤.
+  if (d && typeof d === 'object' && Array.isArray(d.clean_add) && d.clean_add.length && !d.clean && !d.months && !d.items) return { d, kind: 'clean_add', n: d.clean_add.length + '건 더하기' };
   throw new Error('가계부·구독·정리 목록 형식이 아닙니다');
+}
+// 정리할 것 더하기: 지금 Firestore 목록에 합친 전체 목록을 돌려준다
+async function mergeClean(d) {
+  const cur = await col.doc('clean_data').get();
+  const list = cur.exists ? (JSON.parse(cur.data().json).clean || []) : [];
+  const ord = i => Number(i.order) || 0;
+  const fresh = d.clean_add.filter(a => !list.some(i => i.id === a.id));
+  let re = null; try { if (d.before) re = new RegExp(d.before); } catch { re = null; }
+  const tail = re ? list.filter(i => re.test(String(i.group || '') + ' ' + String(i.title || ''))) : [];
+  const max = list.reduce((m, i) => Math.max(m, ord(i)), 0);
+  let base, step;
+  if (tail.length) {                       // 맞는 항목들 가운데 가장 앞 것과 그 앞 항목 사이에 끼운다
+    const first = Math.min(...tail.map(ord));
+    const prev = list.filter(i => ord(i) < first).reduce((m, i) => Math.max(m, ord(i)), first - 1);
+    step = (first - prev) / (fresh.length + 1); base = prev;
+  } else { base = max; step = 1; }
+  let n = 0;
+  const out = list.map(i => { const a = d.clean_add.find(x => x.id === i.id); return a ? { ...i, ...a, order: a.order ?? i.order } : i; });
+  for (const a of fresh) out.push({ ...a, order: a.order ?? base + step * (++n) });
+  return { updated: String(d.updated || ''), clean: out };
 }
 const done = new Set();
 async function put(text, from) {
-  const { d, kind, n } = kindOf(text);
+  let { d, kind, n } = kindOf(text);
+  if (kind === 'clean_add') { d = await mergeClean(d); kind = 'clean_data'; n = n + ' → 전체 ' + d.clean.length + '건'; }
   await col.doc(kind).set({ kind, json: JSON.stringify(d), updated: String(d.updated || ''), at: Date.now() });
   done.add(kind);
   console.log(`${from}: ${kind} 반영 완료 (${n}, 기준일 ${d.updated || '-'})`);
