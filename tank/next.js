@@ -1279,9 +1279,11 @@
   }
   // v187: 게임 중 버튼 — 백기(게임 포기, 두 번 눌러 확인) · 배경음악 · 효과음 (오션럼블과 같은 방식)
   var quitT = 0;
+  // 첫 출격 전(빈칸 누르기 전)에 백기: 기록 없이 바로 시작 화면으로 (2026-12-20, 오션처럼 게임 중 언제나 나가기)
+  function quitToTitle() { G = null; document.body.classList.remove('ingame', 'playing'); $('end').classList.add('hidden'); $('title').classList.remove('hidden'); if (window.WARMAP) setTimeout(WARMAP.repaint, 50); }
   function quitArm(on) { var b = $('quitBtn'); if (!b) return; clearTimeout(quitT); b.classList.toggle('armed', !!on); if (on) quitT = setTimeout(function () { b.classList.remove('armed'); }, 2000); }
-  if ($('quitBtn')) $('quitBtn').addEventListener('click', function (e) { e.stopPropagation(); if (!G || G.over || G.opening) return;
-    if ($('quitBtn').classList.contains('armed')) { quitArm(false); over(true); return; }
+  if ($('quitBtn')) $('quitBtn').addEventListener('click', function (e) { e.stopPropagation(); if (!G || G.over) return;
+    if ($('quitBtn').classList.contains('armed')) { quitArm(false); if (G.opening) { quitToTitle(); return; } over(true); return; }
     quitArm(true); sfx('click'); banner('한 번 더 누르면 게임을 포기해요', '#ff9a8a'); });
   function applyBgm(m) { if (window.SFX && SFX.setBgmMuted) SFX.setBgmMuted(m); if ($('bgmBtn')) $('bgmBtn').classList.toggle('off', m); try { localStorage.setItem('tank_bgm_muted', m ? '1' : '0'); } catch (e) { } }
   function applySfx(m) { if (window.SFX && SFX.setSfxMuted) SFX.setSfxMuted(m); if ($('sfxBtn')) $('sfxBtn').classList.toggle('off', m); try { localStorage.setItem('tank_sfx_muted', m ? '1' : '0'); } catch (e) { } }

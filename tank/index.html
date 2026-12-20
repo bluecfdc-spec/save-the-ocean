@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* 시험판도 새 버전이 올라오면 저절로 새로 열기 */
-(function () { var BUILD = '191'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
+(function () { var BUILD = '192'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,8 +33,8 @@
   /* 시작 화면(v188): 오션럼블과 같은 구성 — 위에 타이틀 그림, START, 3칸 게시판. 그림은 폭에 맞추고(자르지 않음) 로고가 START 바로 위에 오게 위로 올림. 양옆이 남으면 흐린 그림으로 채움 */
   #title { --iw: min(100vw, 480px); isolation: isolate; background: rgb(34,24,22); justify-content: flex-start; gap: 8px; padding: 0 12px max(6px, env(safe-area-inset-bottom)); }
   #title::before { content: ''; position: absolute; inset: -30px; z-index: -1; background: url(assets/v2/title4.jpg?v=1) center top / cover no-repeat, rgb(34,24,22); filter: blur(18px) brightness(.45); }
-  #title::after { content: ''; position: absolute; left: 50%; top: calc(var(--iw) * -0.3); width: var(--iw); height: calc(var(--iw) * 1.5); transform: translateX(-50%); z-index: -1; background: linear-gradient(to bottom, rgba(34,24,22,0) 62%, rgb(34,24,22) 99%), url(assets/v2/title4.jpg?v=1) center top / 100% auto no-repeat; -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
-  #title .sp { flex: 0 0 calc(var(--iw) * 0.63); }
+  #title::after { content: ''; position: absolute; left: 50%; top: calc(var(--iw) * -0.42); width: var(--iw); height: calc(var(--iw) * 1.5); transform: translateX(-50%); z-index: -1; background: linear-gradient(to bottom, rgba(34,24,22,0) 62%, rgb(34,24,22) 99%), url(assets/v2/title4.jpg?v=1) center top / 100% auto no-repeat; -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
+  #title .sp { flex: 0 0 calc(var(--iw) * 0.5); }
   #title .btn.go { width: min(64%, 270px); font-size: 27px; padding: 5px 0; flex: 0 0 auto; }
   #title .facs { display: none; }
   .credit { font: 12px system-ui, sans-serif; color: #9a8f78; flex: 0 0 auto; }
@@ -158,7 +158,7 @@
   #hudBtns button.off { opacity: .55; }
   #hudBtns button.off::after { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 3px; margin-top: -1.5px; background: #ff4a3a; border-radius: 2px; transform: rotate(-40deg); }
   #quitBtn { display: none; }
-  body.playing #quitBtn { display: block; }
+  body.ingame #quitBtn { display: block; }
   /* BUILD 190: 시즌 이용권 화면 — 오션럼블과 같은 구성 (pass-ui.js). 색만 탱크 (흙·금) */
   :root { --rp-gold: #d6aa46; --rp-gold-hi: #ffd451; --rp-gold-dim: #8a6a2c; --rp-deep: #1a1206; --rp-font: 'Black Han Sans', sans-serif;
     --rp-medal-bg: radial-gradient(circle at 50% 38%, #6a5434, #2c2012 62%, #160f07); --rp-badge: linear-gradient(#9be37a, #3f8a24);
@@ -166,11 +166,19 @@
     --rp-card: linear-gradient(160deg, #3a2f1a, #15110a); --rp-li: rgba(255,212,81,.1); --rp-soft: #cfc6ab; --rp-dim: #9a8f78; --rp-stat: #9be37a; --rp-glow: #ff9a1f; }
   body.ingame .rp-medal { display: none; }
   /* 그림 시작 버튼 자리 (오션 start_btn.png 처럼 3:1, 글자는 그림 안) — 그림이 오면 #go 에 class="imgbtn" 만 붙이면 됨 */
-  #title .btn.go.imgbtn { width: min(88%, 380px); aspect-ratio: 3 / 1; padding: 0; border: 0; border-image: none; background: url(assets/v2/start_btn.png?v=1) center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 14px #ffcb3b77); animation: goldPulse 1.8s ease-in-out infinite; }
+  #title .btn.go.imgbtn { margin-top: -6px; width: min(84%, 360px); aspect-ratio: 3 / 1; padding: 0; border: 0; border-image: none; background: url(assets/v2/start_btn.png?v=1) center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 14px #ffcb3b77); animation: goldPulse 1.8s ease-in-out infinite; }
   #title .btn.go.imgbtn:active { transform: scale(.95); }
   @keyframes goldPulse { 0%, 100% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 10px #ffcb3b55); } 50% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 20px #ffcb3baa); } }
   @media (prefers-reduced-motion: reduce) { #title .btn.go.imgbtn { animation: none; } }
   #title .rp-bar { margin-top: 2px; }
+  /* BUILD 192: 시작 화면을 오션 배치에 맞춤 — 제목·START를 위로, 세력 줄을 작게 해서 점령전 지도를 넓게 (홍균님 12/20) */
+  #title .rtabs { width: min(100%, 400px); }
+  .war-rows { gap: 4px; margin-top: 5px; }
+  .war-row { gap: 5px; padding: 2px; }
+  .war-row > img { width: clamp(26px, 8.5vw, 36px); height: clamp(26px, 8.5vw, 36px); }
+  .wr-txt b { font-size: 14px; } .wr-txt .pct { font-size: 14px; } .wr-txt .pts { font-size: 11px; }
+  .war-title { font-size: 12px; padding-bottom: 3px; }
+  .rtabs .tabbar button { padding: 6px 2px 5px; } .rtabs .tabbar button.on { padding-top: 8px; }
   #quitBtn.armed { background: #c0392b; border-color: #ffb3a8; box-shadow: 0 0 12px #ff5a4a; opacity: 1; }
 </style>
 </head>
@@ -231,7 +239,7 @@
 
 <script>/* 블록을 끌 때 화면이 같이 밀리지 않게 */ document.addEventListener('touchmove', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('touchstart', function (e) { if (e.target && e.target.id === 'c') e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', function (e) { e.preventDefault(); });</script>
 <script src="sfx.js?v=44"></script>
-<script src="next.js?v=94"></script>
+<script src="next.js?v=95"></script>
 <script src="tlb.js?v=2"></script>
 <script>/* 점령전 지도 설정 (warmap.js) — 땅 전장. 세력 줄을 누르면 내 세력이 바뀐다 */
 window.WARMAP_CFG = { kind: 'land', bg: 'assets/v2/war_bg.jpg?v=1', big: 'assets/v2/war_tank.png?v=1', small: 'assets/v2/war_inf.png?v=1', base: 30000, hint: '세력을 누르면 내 세력이 바뀌어요',
