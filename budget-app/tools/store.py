@@ -72,4 +72,84 @@ def status():
     for s in (sub.get('data') or []): print('[제출]', s['attributes'].get('state'), s['attributes'].get('submittedDate'), s['id'])
     print('[콘텐츠권리]', a.get('contentRightsDeclaration'))
 
+
+def first_version():
+    vs = call('GET', '/v1/apps/%s/appStoreVersions' % AID, params={'limit': 10})['data']
+    v = [x for x in vs if x['attributes'].get('appStoreState') in ('PREPARE_FOR_SUBMISSION', 'REJECTED', 'METADATA_REJECTED', 'DEVELOPER_REJECTED')]
+    if not v: print('::error::[버전없음] 고칠 수 있는 버전이 없습니다:', [x['attributes'].get('appStoreState') for x in vs]); sys.exit(1)
+    return v[0]
+
+def step(name, code, j):
+    ok = code < 300
+    print('[%s] %s %s' % ('완료' if ok else '실패', name, '' if ok else '%s %s' % (code, json.dumps(j, ensure_ascii=False)[:500])))
+    return ok
+
+def upload_shots(loc_id, dtype, files):
+    sets = call('GET', '/v1/appStoreVersionLocalizations/%s/appScreenshotSets' % loc_id, params={'include': 'appScreenshots'})
+    cur = [x for x in sets['data'] if x['attributes']['screenshotDisplayType'] == dtype]
+    if cur:
+        sid = cur[0]['id']
+        for sh in cur[0]['relationships']['appScreenshots']['data']: soft('DELETE', '/v1/appScreenshots/%s' % sh['id'])
+    else:
+        c, j = soft('POST', '/v1/appScreenshotSets', json={'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': dtype},
+            'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': loc_id}}}}})
+        if not step('스크린샷 묶음 ' + dtype, c, j): return
+        sid = j['data']['id']
+    for f in files:
+        raw = (HERE / f).read_bytes()
+        c, j = soft('POST', '/v1/appScreenshots', json={'data': {'type': 'appScreenshots', 'attributes': {'fileName': f, 'fileSize': len(raw)},
+            'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sid}}}}})
+        if c >= 300: step('스크린샷 ' + f, c, j); continue
+        shid = j['data']['id']
+        for op in j['data']['attributes']['uploadOperations']:
+            r = requests.request(op['method'], op['url'], headers={h['name']: h['value'] for h in op['requestHeaders']}, data=raw[op['offset']:op['offset'] + op['length']], timeout=120)
+            if r.status_code >= 300: print('[실패] 올리기', f, r.status_code)
+        c, j = soft('PATCH', '/v1/appScreenshots/%s' % shid, json={'data': {'type': 'appScreenshots', 'id': shid, 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(raw).hexdigest()}}})
+        step('스크린샷 ' + f, c, j)
+
+def prepare():
+    M = json.loads((HERE / 'meta.json').read_text())
+    c, j = soft('PATCH', '/v1/apps/%s' % AID, json={'data': {'type': 'apps', 'id': AID, 'attributes': {'contentRightsDeclaration': 'DOES_NOT_USE_THIRD_PARTY_CONTENT'}}}); step('콘텐츠 권리', c, j)
+    info = call('GET', '/v1/apps/%s/appInfos' % AID)['data'][0]; IID = info['id']
+    c, j = soft('PATCH', '/v1/appInfos/%s' % IID, json={'data': {'type': 'appInfos', 'id': IID, 'relationships': {'primaryCategory': {'data': {'type': 'appCategories', 'id': 'FINANCE'}}}}}); step('분류 금융', c, j)
+    c, ar = soft('GET', '/v1/appInfos/%s/ageRatingDeclaration' % IID)
+    if c < 300 and ar.get('data'):
+        rid = ar['data']['id']; skip = ('kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride', 'developerAgeRatingInfoUrl', 'seventeenPlus')
+        bad = []
+        for k, v in ar['data']['attributes'].items():
+            if k in skip or v is not None: continue
+            for val in ('NONE', False):
+                c2, j2 = soft('PATCH', '/v1/ageRatingDeclarations/%s' % rid, json={'data': {'type': 'ageRatingDeclarations', 'id': rid, 'attributes': {k: val}}})
+                if c2 < 300: break
+            else: bad.append(k)
+        print('[%s] 연령 등급 설문 %s' % ('완료' if not bad else '실패', bad or ''))
+    for l in call('GET', '/v1/appInfos/%s/appInfoLocalizations' % IID)['data']:
+        c, j = soft('PATCH', '/v1/appInfoLocalizations/%s' % l['id'], json={'data': {'type': 'appInfoLocalizations', 'id': l['id'], 'attributes': {'subtitle': M['subtitle'], 'privacyPolicyUrl': M['privacyUrl']}}}); step('부제·개인정보 URL', c, j)
+    v = first_version(); VID = v['id']
+    c, j = soft('PATCH', '/v1/appStoreVersions/%s' % VID, json={'data': {'type': 'appStoreVersions', 'id': VID, 'attributes': {'copyright': M['copyright'], 'releaseType': 'MANUAL'}}}); step('저작권·수동 공개', c, j)
+    b = [x for x in call('GET', '/v1/builds', params={'filter[app]': AID, 'sort': '-uploadedDate', 'limit': 5})['data'] if x['attributes']['processingState'] == 'VALID' and not x['attributes']['expired']]
+    if b:
+        c, j = soft('PATCH', '/v1/appStoreVersions/%s/relationships/build' % VID, json={'data': {'type': 'builds', 'id': b[0]['id']}}); step('빌드 %s 선택' % b[0]['attributes']['version'], c, j)
+    for l in call('GET', '/v1/appStoreVersions/%s/appStoreVersionLocalizations' % VID)['data']:
+        c, j = soft('PATCH', '/v1/appStoreVersionLocalizations/%s' % l['id'], json={'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'],
+            'attributes': {'description': M['description'], 'keywords': M['keywords'], 'supportUrl': M['supportUrl']}}}); step('소개글', c, j)
+        upload_shots(l['id'], 'APP_IPHONE_67', ['iphone67_1.jpg', 'iphone67_2.jpg', 'iphone67_3.jpg'])
+        upload_shots(l['id'], 'APP_IPAD_PRO_3GEN_129', ['ipad129_1.jpg', 'ipad129_2.jpg', 'ipad129_3.jpg'])
+    # 가격 무료 + 판매 지역 한국
+    c, pp = soft('GET', '/v1/apps/%s/appPricePoints' % AID, params={'filter[territory]': 'KOR', 'limit': 5})
+    free = [x for x in (pp.get('data') or []) if float(x['attributes'].get('customerPrice') or 1) == 0]
+    if free:
+        c, j = soft('POST', '/v1/appPriceSchedules', json={'data': {'type': 'appPriceSchedules', 'relationships': {'app': {'data': {'type': 'apps', 'id': AID}},
+            'baseTerritory': {'data': {'type': 'territories', 'id': 'KOR'}}, 'manualPrices': {'data': [{'type': 'appPrices', 'id': '${p0}'}]}}},
+            'included': [{'type': 'appPrices', 'id': '${p0}', 'attributes': {'startDate': None}, 'relationships': {'appPricePoint': {'data': {'type': 'appPricePoints', 'id': free[0]['id']}}}}]}); step('가격 무료', c, j)
+    else: print('[실패] 무료 가격 찾기', c, json.dumps(pp)[:300])
+    c, av = soft('GET', '/v2/appAvailabilities/%s' % AID)
+    if c == 404:
+        c, j = soft('POST', '/v2/appAvailabilities', json={'data': {'type': 'appAvailabilities', 'attributes': {'availableInNewTerritories': False},
+            'relationships': {'app': {'data': {'type': 'apps', 'id': AID}}, 'territoryAvailabilities': {'data': [{'type': 'territoryAvailabilities', 'id': '${t0}'}]}}},
+            'included': [{'type': 'territoryAvailabilities', 'id': '${t0}', 'attributes': {'available': True}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': 'KOR'}}}}]}); step('판매 지역 한국', c, j)
+    status()
+
 if MODE == 'status': status()
+elif MODE == 'prepare': prepare()
+

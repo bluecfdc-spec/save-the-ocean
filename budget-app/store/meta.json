@@ -1,0 +1,11 @@
+{
+  "subtitle": "우리 집 생활비·용돈 한눈에",
+  "privacyUrl": "https://bluecfdc-spec.github.io/save-the-ocean/budget/privacy.html",
+  "supportUrl": "https://bluecfdc-spec.github.io/save-the-ocean/budget/privacy.html",
+  "copyright": "2026 Hongkyun Son",
+  "keywords": "가계부,생활비,용돈,예산,지출,가족,위젯,자산,대출",
+  "description": "크림이네 가계부는 한 가족이 함께 보는 가계부입니다.\n\n• 생활비와 용돈을 따로 나눠, 이번 달에 쓴 돈·남은 돈·하루에 쓸 수 있는 돈을 한눈에 보여 줍니다\n• 항목별 권장 금액과 실제 지출을 비교합니다\n• 집·대출을 합친 자산 현황과 앞날 시뮬레이션\n• 달마다 쌓이는 월별 리포트\n• 홈 화면 위젯으로 앱을 열지 않고도 남은 돈 확인\n\n미리 등록된 가족 계정으로만 열리는 앱입니다. 광고가 없고, 은행·카드 번호를 저장하지 않습니다.",
+  "contact": {"firstName": "Hongkyun", "lastName": "Son", "email": "bluecfdc@gmail.com"},
+  "demoEmail": "bluecfdc+demo@gmail.com",
+  "notes": "This app is intended for UNLISTED distribution (we are submitting the Unlisted App Distribution request for it). It is a private household budget used only by one family (two people); it is not meant for the general public, so it opens only for pre-registered accounts and has no sign-up.\n\nPlease sign in with the demo account above (email + password on the first screen). The demo account shows sample figures only; edits are kept on screen and not saved. The three tabs at the top are: Budget (this month's spending vs. budget), Assets (home, loans, simulation) and Monthly report. A small Home Screen widget shows the remaining budget.\n\nThe app has no purchases, no ads and no third-party content."
+}
