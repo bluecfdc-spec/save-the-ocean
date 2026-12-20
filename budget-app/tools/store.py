@@ -87,6 +87,7 @@ def step(name, code, j):
 def upload_shots(loc_id, dtype, files):
     sets = call('GET', '/v1/appStoreVersionLocalizations/%s/appScreenshotSets' % loc_id, params={'include': 'appScreenshots'})
     cur = [x for x in sets['data'] if x['attributes']['screenshotDisplayType'] == dtype]
+    if cur and len(cur[0]['relationships']['appScreenshots']['data']) == len(files): print('[완료] 스크린샷 %s (이미 있음)' % dtype); return
     if cur:
         sid = cur[0]['id']
         for sh in cur[0]['relationships']['appScreenshots']['data']: soft('DELETE', '/v1/appScreenshots/%s' % sh['id'])
@@ -114,15 +115,19 @@ def prepare():
     c, j = soft('PATCH', '/v1/appInfos/%s' % IID, json={'data': {'type': 'appInfos', 'id': IID, 'relationships': {'primaryCategory': {'data': {'type': 'appCategories', 'id': 'FINANCE'}}}}}); step('분류 금융', c, j)
     c, ar = soft('GET', '/v1/appInfos/%s/ageRatingDeclaration' % IID)
     if c < 300 and ar.get('data'):
-        rid = ar['data']['id']; skip = ('kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride', 'developerAgeRatingInfoUrl', 'seventeenPlus')
-        bad = []
-        for k, v in ar['data']['attributes'].items():
-            if k in skip or v is not None: continue
-            for val in ('NONE', False):
-                c2, j2 = soft('PATCH', '/v1/ageRatingDeclarations/%s' % rid, json={'data': {'type': 'ageRatingDeclarations', 'id': rid, 'attributes': {k: val}}})
-                if c2 < 300: break
-            else: bad.append(k)
-        print('[%s] 연령 등급 설문 %s' % ('완료' if not bad else '실패', bad or ''))
+        rid = ar['data']['id']; skip = ('kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride', 'developerAgeRatingInfoUrl', 'seventeenPlus', 'gracRatingClassificationNumber')
+        attrs = {k: 'NONE' for k, v in ar['data']['attributes'].items() if k not in skip and v is None}
+        for _ in range(6):
+            if not attrs: break
+            c2, j2 = soft('PATCH', '/v1/ageRatingDeclarations/%s' % rid, json={'data': {'type': 'ageRatingDeclarations', 'id': rid, 'attributes': attrs}})
+            if c2 < 300: break
+            changed = False
+            for e in j2.get('errors', []):
+                k = ((e.get('source') or {}).get('pointer') or '').split('/')[-1]
+                if k in attrs and attrs[k] == 'NONE': attrs[k] = False; changed = True
+                elif k in attrs: del attrs[k]; changed = True
+            if not changed: print('[연령오류]', json.dumps(j2, ensure_ascii=False)[:900]); break
+        step('연령 등급 설문', c2 if attrs else 200, j2 if attrs else {})
     for l in call('GET', '/v1/appInfos/%s/appInfoLocalizations' % IID)['data']:
         c, j = soft('PATCH', '/v1/appInfoLocalizations/%s' % l['id'], json={'data': {'type': 'appInfoLocalizations', 'id': l['id'], 'attributes': {'subtitle': M['subtitle'], 'privacyPolicyUrl': M['privacyUrl']}}}); step('부제·개인정보 URL', c, j)
     v = first_version(); VID = v['id']
@@ -145,9 +150,10 @@ def prepare():
     else: print('[실패] 무료 가격 찾기', c, json.dumps(pp)[:300])
     c, av = soft('GET', '/v2/appAvailabilities/%s' % AID)
     if c == 404:
+        ts = [t['id'] for t in call('GET', '/v1/territories', params={'limit': 200})['data']]
         c, j = soft('POST', '/v2/appAvailabilities', json={'data': {'type': 'appAvailabilities', 'attributes': {'availableInNewTerritories': False},
-            'relationships': {'app': {'data': {'type': 'apps', 'id': AID}}, 'territoryAvailabilities': {'data': [{'type': 'territoryAvailabilities', 'id': '${t0}'}]}}},
-            'included': [{'type': 'territoryAvailabilities', 'id': '${t0}', 'attributes': {'available': True}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': 'KOR'}}}}]}); step('판매 지역 한국', c, j)
+            'relationships': {'app': {'data': {'type': 'apps', 'id': AID}}, 'territoryAvailabilities': {'data': [{'type': 'territoryAvailabilities', 'id': '${%s}' % t} for t in ts]}}},
+            'included': [{'type': 'territoryAvailabilities', 'id': '${%s}' % t, 'attributes': {'available': t == 'KOR'}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': t}}}} for t in ts]}); step('판매 지역 한국', c, j)
     status()
 
 if MODE == 'status': status()
