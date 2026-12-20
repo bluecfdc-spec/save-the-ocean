@@ -114,12 +114,16 @@ def _():
         else:
             call('POST', '/v1/appInfoLocalizations', json={'data': {'type': 'appInfoLocalizations', 'attributes': dict(attrs, locale=loc, name='Ocean Rumble'),
                 'relationships': {'appInfo': {'data': {'type': 'appInfos', 'id': info['id']}}}}})
-    call('PATCH', '/v1/appInfos/' + info['id'], json={'data': {'type': 'appInfos', 'id': info['id'], 'relationships': {
-        'primaryCategory': {'data': {'type': 'appCategories', 'id': 'GAMES'}},
-        'primarySubcategoryOne': {'data': {'type': 'appCategories', 'id': 'GAMES_ARCADE'}},
-        'secondaryCategory': {'data': {'type': 'appCategories', 'id': 'GAMES'}},
-        'secondarySubcategoryOne': {'data': {'type': 'appCategories', 'id': 'GAMES_ACTION'}}}}})
     globals()['INFO'] = info['id']
+    subs = [c['id'] for c in call('GET', '/v1/appCategories/GAMES/subcategories', params={'limit': 50})['data']]
+    rel = {'primaryCategory': {'data': {'type': 'appCategories', 'id': 'GAMES'}},
+           'secondaryCategory': {'data': {'type': 'appCategories', 'id': 'ENTERTAINMENT'}}}
+    arcade = next((c for c in subs if 'ARCADE' in c), None)
+    action = next((c for c in subs if 'ACTION' in c), None)
+    if arcade: rel['primarySubcategoryOne'] = {'data': {'type': 'appCategories', 'id': arcade}}
+    if action: rel['primarySubcategoryTwo'] = {'data': {'type': 'appCategories', 'id': action}}
+    call('PATCH', '/v1/appInfos/' + info['id'], json={'data': {'type': 'appInfos', 'id': info['id'], 'relationships': rel}})
+    return '게임 > %s, %s / 엔터테인먼트' % (arcade, action)
 
 @step('연령 등급 답변 (만화 같은 가벼운 폭력만 있음)')
 def _():
