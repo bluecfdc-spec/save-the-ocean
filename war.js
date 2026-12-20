@@ -209,7 +209,7 @@
   // 카드 하나(제목 + 지도 + 세력별 누적 점수)를 el 안에 만든다
   const mounts = []; let last;
   WAR.mount = function (el) {
-    el.innerHTML = '<div class="war-title"></div><canvas class="war-map"></canvas><div class="war-rows"></div><div class="note war-note"></div>';
+    el.innerHTML = '<div class="war-title"></div><canvas class="war-map"></canvas><div class="war-pick"></div><div class="war-rows"></div><div class="note war-note"></div>';
     mounts.push(el); paint(el);
   };
   function paint(el) {
@@ -217,6 +217,7 @@
     const m = LB.warMonth(), sum = last ? last.reduce((a, t) => a + t.w, 0) : 0, mine = WAR.mine ? WAR.mine() : (LB.profile() || {}).faction;
     const title = el.querySelector('.war-title'), rows = el.querySelector('.war-rows'), cv = el.querySelector('.war-map'), note = el.querySelector('.war-note');
     title.textContent = t('war.title', { n: m.season.n, a: m.season.start, b: m.season.end });
+    const pick = el.querySelector('.war-pick'); if (pick) pick.textContent = t('fs.pick');
     rows.innerHTML = WAR.FACTIONS.map(f => {
       const row = last ? last.find(x => x.f === f.id) || {} : {}, tt = row.total || 0, w = row.w || 0;
       return '<div class="war-row' + (mine === f.id ? ' mine' : '') + (WAR.armed === f.id ? ' armed' : '') + '" data-f="' + f.id + '" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><div class="wr-txt"><b style="color:' + f.color + '">' + t('f.' + f.key) + '</b><span class="pct">' + (sum ? Math.round(w / sum * 100) + '%' : '–') + '</span><span class="pts">' + (last ? I18N.num(tt) : '…') + '</span></div></div>';
@@ -224,7 +225,7 @@
     note.textContent = last === null ? t('war.fail') : '';
     // 지도는 탭 안에 남는 높이에 맞춰 크기를 정한다 (스크롤 없이 한 화면)
     const cs = getComputedStyle(el), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    const availW = el.clientWidth - padX, availH = el.clientHeight - padY - title.offsetHeight - rows.offsetHeight - note.offsetHeight - 18;   // 지도와 범례 사이 여백 포함
+    const availW = el.clientWidth - padX, availH = el.clientHeight - padY - title.offsetHeight - (el.querySelector('.war-pick') || {}).offsetHeight - rows.offsetHeight - note.offsetHeight - 18;   // 지도와 범례 사이 여백 포함
     cv.style.width = availW + 'px';
     WAR.draw(cv, last || [], Math.max(90, Math.min(availH > 60 ? availH : availW * GH / GW, availW * 0.8)));
   }

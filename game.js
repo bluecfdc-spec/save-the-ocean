@@ -169,7 +169,7 @@
     const st = LB.status();
     if (st.kind === 'pass') return t('reg.pass', { d: st.end });
     if (st.kind === 'free') return t('reg.left', { n: st.left, m: st.total });
-    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩1,900' });
+    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩3,900' });
     return t('reg.app');
   }
   function renderReg() {
@@ -186,7 +186,7 @@
     if (loginRow && (done || !needLogin())) loginRow.style.display = 'none';
     const st = LB.status();
     regBtn.disabled = zero || !LB.ready || !!lastFinal.busy;
-    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩1,900' }) : t('reg.btn');
+    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩3,900' }) : t('reg.btn');
     regNote.textContent = !LB.ready ? t('reg.offline') : zero ? t('reg.zero') : needLogin() ? t('reg.login', { n: LB.FREE }) : statusText();
   }
   async function showOver() {
@@ -237,7 +237,7 @@
   function passStore() { const pl = window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform(); return pl === 'ios' || pl === 'android' ? pl : 'web'; }
   function openPassBox(then) {
     afterPass = then || null;
-    const live = !!(window.PASS && PASS.available()), si = LB.seasonInfo(), price = window.PASS ? PASS.price() : '₩1,900';
+    const live = !!(window.PASS && PASS.available()), si = LB.seasonInfo(), price = window.PASS ? PASS.price() : '₩3,900';
     passBox.classList.toggle('demo', !live);
     document.getElementById('pbSeason').textContent = t('pb.season', { n: si.n, a: si.start, b: si.end });
     document.getElementById('pbPrice').textContent = price;
@@ -266,7 +266,7 @@
   // 시작 화면 위 가운데 상태 표시: 남은 무료 등록 / 이용권 사용 중 — 누르면 결제 화면 (무료가 남아 있어도 미리 살 수 있음)
   const pcEl = document.getElementById('passChip');
   function renderPassChip() {
-    const price = window.PASS ? PASS.price() : '₩1,900', st = LB.status();
+    const price = window.PASS ? PASS.price() : '₩3,900', st = LB.status();
     let a, b, has = false;
     if (!LB.canPost() || !window.AUTH || !AUTH.user()) { a = t('pc.freeWeb', { m: LB.FREE }); b = t('pc.buy', { p: price }); }
     else if (st.kind === 'pass') { has = true; a = t('pc.has'); b = t('pc.until', { d: st.end }); }

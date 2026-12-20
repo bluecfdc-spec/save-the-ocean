@@ -273,6 +273,7 @@
   .pane > * { width: 100%; }
   .war-title { font-family: system-ui, sans-serif; font-size: 11px; color: #a9c3da; text-align: center; padding-bottom: 3px; }
   .pane .war-map { width: 100%; margin: 0 auto; flex: 0 0 auto; }
+  .war-pick { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 700; color: #ffe7a8; text-align: center; margin-top: 6px; letter-spacing: .03em; }
   .war-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 5px; }
   .war-row, .war-row:first-child { display: flex; flex-direction: column; align-items: center; border: 0; margin: 0; padding: 3px 2px; font-size: 12px; text-align: center; border-radius: 8px; }
   .war-row .top { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -448,7 +449,7 @@
     <div class="pb-badge">🎫</div>
     <h3 data-i18n="pb.title">시즌 이용권</h3>
     <div class="pb-season" id="pbSeason"></div>
-    <div class="pb-price"><span id="pbPrice">₩1,900</span><small data-i18n="pb.once">한 번 결제 · 자동 결제 없음</small></div>
+    <div class="pb-price"><span id="pbPrice">₩3,900</span><small data-i18n="pb.once">한 번 결제 · 자동 결제 없음</small></div>
     <ul>
       <li><b>✓</b><span data-i18n="pb.b1">이번 시즌 끝까지 기록 등록 무제한</span></li>
       <li><b>✓</b><span data-i18n="pb.b2">올린 점수가 시즌 TOP 10과 세력 점령전에 바로 반영</span></li>
@@ -554,19 +555,19 @@
       <div class="zone right" id="zRight" role="button" data-i18n-label="aria.right" aria-label="오른쪽으로 이동"></div>
     </div>
     <div id="skillPanel" role="button" aria-label="special"></div>
-    <div id="facSwitch"><div class="fs-title" data-i18n="fs.title">⚔️ 세력 변경</div><div class="fs-row"></div></div>
+    <div id="facSwitch"><div class="fs-title" data-i18n="fs.title">⚔️ 세력을 선택하세요</div><div class="fs-row"></div></div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
-<script src="i18n.js?v=20261207s"></script>
+<script src="i18n.js?v=20261220b"></script>
 <script>I18N.apply();</script>
 <script src="firebase-config.js?v=20261207s"></script>
 <script>window.STO_CONFIG = { WAR_BASE: 30000, CACHE_MIN: 5, FACTION_SWITCH: 'free' };  // 무료 3회·시즌 이용권은 leaderboard.js + 서버 규칙</script>
 <script src="audio.js?v=20261007o"></script>
 <script src="leaderboard.js?v=20261215a"></script>
-<script src="war.js?v=20261207s"></script>
+<script src="war.js?v=20261220b"></script>
 <script>
   // iOS 더블탭 확대/핀치 확대 방지 (버튼 연타 시 화면이 커지는 문제)
   (function () {
@@ -581,6 +582,6 @@
     document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   })();
 </script>
-<script src="game.js?v=20261220a"></script>
+<script src="game.js?v=20261220b"></script>
 </body>
 </html>
