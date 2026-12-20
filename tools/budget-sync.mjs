@@ -1,5 +1,5 @@
 // ============================================================================
-//  가계부 숫자·구독 현황 → Firestore (genesis_tasks/budget_data · subs_data) 반영
+//  가계부 숫자·구독 현황·정리할 것 → Firestore (genesis_tasks/budget_data · subs_data · clean_data) 반영
 //  - 가계부 숫자와 구독 현황은 공개 저장소에 평문으로 두지 않는다. 로그인한 홍균·시뇽만 Firestore 에서 읽는다.
 //  - Claude 가 갱신할 때: 가계부 JSON(assets·months) 또는 구독 JSON(items) 을 ops/budget/pubkey.pem(공개키)로 암호화해
 //    ops/budget/<이름>.enc 로 올리면, 이 스크립트가 풀어서 Firestore 에 넣고 파일을 지운다.
@@ -28,7 +28,9 @@ function kindOf(text) {
   const d = JSON.parse(text);
   if (d && typeof d === 'object' && d.assets && Array.isArray(d.months) && d.months.length) return { d, kind: 'budget_data', n: d.months.length + '개월치' };
   if (d && typeof d === 'object' && Array.isArray(d.items) && d.items.length && !d.months) return { d, kind: 'subs_data', n: d.items.length + '건' };
-  throw new Error('가계부·구독 형식이 아닙니다');
+  // 정리할 것(보안·비용 정리 목록): { updated, clean: [{ id, order, title, risk, lose, how, url, hold }] } — plan/ 의 🧹 정리 탭이 읽는다
+  if (d && typeof d === 'object' && Array.isArray(d.clean) && d.clean.length && !d.months && !d.items) return { d, kind: 'clean_data', n: d.clean.length + '건' };
+  throw new Error('가계부·구독·정리 목록 형식이 아닙니다');
 }
 const done = new Set();
 async function put(text, from) {

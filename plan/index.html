@@ -90,7 +90,7 @@ details.edit[open] .ed{border:1px solid var(--accent);border-radius:0 8px 8px 8p
 .gate .btn{font-size:16px;padding:10px 20px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 위쪽 큰 탭: 일정 · 가계부 · 개발경비 */
-.main-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px 0 4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
+.main-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
 .main-tabs button{font:inherit;font-size:15px;font-weight:700;border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 4px;cursor:pointer;min-width:0}
 .main-tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .mon{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px}
@@ -115,6 +115,18 @@ details.edit[open] .ed{border:1px solid var(--accent);border-radius:0 8px 8px 8p
 .seg button[aria-pressed="true"].i{background:var(--c-game);border-color:var(--c-game);color:#fff}
 .ed .ck2{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
 .ed .ck2 input{width:20px;height:20px;accent-color:var(--accent)}
+/* 정리할 것 (보안·비용 정리 목록) */
+.cl{display:grid;grid-template-columns:26px 1fr;gap:4px 10px;padding:12px 8px;border-bottom:1px solid var(--line);align-items:start}
+.cl .tt{font-weight:700}
+.cl .hold{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--accent);color:var(--accent-ink);margin-left:6px;vertical-align:1px}
+.cl dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:13.5px}
+.cl dt{font-weight:700;white-space:nowrap}
+.cl dt.r{color:var(--late)} .cl dt.l{color:var(--c-acct)}
+.cl dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.cl .go{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:8px;padding:6px 12px;text-decoration:none}
+.cl.done .tt{text-decoration:line-through;color:var(--done)}
+.cl.done dl,.cl.done .go{opacity:.5}
+@media (max-width:480px){.main-tabs button{font-size:13px;padding:9px 2px}}
 /* 구독 현황 */
 #subs{margin-top:14px}
 .sub-row{display:grid;grid-template-columns:1.1fr 1fr 1.3fr 1.3fr 2fr;gap:4px 12px;padding:9px 8px;border-bottom:1px solid var(--line);align-items:baseline;font-size:14px}
@@ -159,6 +171,7 @@ details.edit[open] .ed{border:1px solid var(--accent);border-radius:0 8px 8px 8p
     <button role="tab" id="tab-plan" aria-selected="true">📋 구독·할 일</button>
     <button role="tab" id="tab-money" aria-selected="false">💰 가계부</button>
     <button role="tab" id="tab-dev" aria-selected="false">🛠 개발경비</button>
+    <button role="tab" id="tab-clean" aria-selected="false">🧹 정리</button>
   </nav>
 
   <div id="pane-plan">
@@ -197,6 +210,7 @@ details.edit[open] .ed{border:1px solid var(--accent);border-radius:0 8px 8px 8p
 
   <div id="pane-money" hidden><p class="empty">가계부를 불러오는 중입니다.</p></div>
   <div id="pane-dev" hidden></div>
+  <div id="pane-clean" hidden><p class="empty">정리할 것을 불러오는 중입니다.</p></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -214,7 +228,7 @@ const CATS={todo:["할 일","var(--c-acct)"],acct:["계정·사업","var(--c-acc
 const WHO={"홍균":"var(--c-acct)","시뇽":"var(--c-video)","둘다":"var(--c-test)"};
 const whoOf=t=>t.who==="아내"?"시뇽":(t.who||"홍균");
 const WD=["일","월","화","수","목","금","토"];
-let tasks=[],money=[],dev=[],filter="open",whoF="all",me=null,unsub=null,openEdit=new Set();
+let tasks=[],money=[],dev=[],clean=null,cleanDone={},filter="open",whoF="all",me=null,unsub=null,openEdit=new Set();
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -253,7 +267,11 @@ auth.onAuthStateChanged(u=>{
     const all=s.docs.map(d=>({id:d.id,...d.data()}));
     // 같은 컬렉션에 kind 로 구분: 없음 = 일정, money = 가계부, dev = 개발경비
     tasks=all.filter(t=>!t.kind&&t.cat==="todo");money=all.filter(t=>t.kind==="money");dev=all.filter(t=>t.kind==="dev");
-    render();renderLedger("dev");
+    // 정리할 것: clean_data(목록, Claude 가 갱신) + clean_state(체크 표시, 화면에서 저장)
+    const cd=all.find(t=>t.id==="clean_data"),cs=all.find(t=>t.id==="clean_state");
+    try{clean=cd?JSON.parse(cd.json):null}catch{clean=null}
+    cleanDone=(cs&&cs.done)||{};
+    render();renderLedger("dev");renderClean();
   },()=>{
     $("app").hidden=true;$("gate").hidden=false;
     $("gate-msg").textContent=u.email+" 계정은 이 일정표를 볼 수 없습니다. 홍균에게 등록을 요청하세요.";
@@ -481,7 +499,33 @@ function exportCsv(y){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`제네시스_개발경비_${y}.csv`;document.body.appendChild(a);a.click();a.remove();
 }
 
-const PANES=["plan","money","dev"];
+// ───────── 정리할 것 (Firestore genesis_tasks/clean_data — Claude 가 갱신. 공개 저장소·공개 사본에는 두지 않음) ─────────
+const okUrl=u=>/^https:\/\//.test(String(u||""));
+function renderClean(){
+  const pane=$("pane-clean");
+  if(!clean||!Array.isArray(clean.clean)||!clean.clean.length){pane.innerHTML='<p class="empty">정리할 것이 아직 없습니다. Claude에게 말하면 여기에 들어갑니다.</p>';return}
+  const isDone=i=>cleanDone[i.id]||i.done||"";   // 화면에서 체크했거나, Claude 가 채팅에서 확인해 목록에 done 을 적은 것
+  const items=clean.clean.slice().sort((a,b)=>(!!isDone(a))-(!!isDone(b))||(a.order??0)-(b.order??0));
+  const left=items.filter(i=>!isDone(i)).length;
+  pane.innerHTML=`<div class="wk-h todo-h" style="margin-top:18px"><h2>정리할 것</h2><small>남은 것 ${left} / 전체 ${items.length} · ${esc(clean.updated||"")} 기준</small></div>
+    ${items.map(i=>{const d=isDone(i);return `<article class="cl${d?" done":""}" data-id="${esc(i.id)}">
+      <input type="checkbox" class="ck" aria-label="정리함" ${d?"checked":""}>
+      <div class="body"><div><span class="tt">${esc(i.title)}</span>${i.hold&&!d?`<span class="hold">${esc(i.hold)}</span>`:""}</div>
+        <dl><dt class="r">안 하면</dt><dd>${esc(i.risk)}</dd><dt class="l">하면</dt><dd>${esc(i.lose)}</dd>${i.how?`<dt>방법</dt><dd>${esc(i.how)}</dd>`:""}</dl>
+        ${okUrl(i.url)&&!d?`<a class="go" href="${esc(i.url)}" target="_blank" rel="noopener">열기</a>`:""}
+        ${d?`<div class="meta"><span class="ok">정리함 ${esc(d)}</span></div>`:""}
+      </div></article>`}).join("")}
+    <p class="note">"안 하면" = 그냥 두면 생기는 문제, "하면" = 정리했을 때 안 되게 되는 점입니다. 목록은 Claude가 갱신하고, 체크는 여기서 직접 합니다. 홍균·시뇽 둘만 볼 수 있습니다.</p>`;
+}
+$("pane-clean").addEventListener("change",async e=>{
+  if(!e.target.classList.contains("ck"))return;
+  const id=e.target.closest(".cl").dataset.id,on=e.target.checked,n=new Date();
+  const next={...cleanDone};if(on)next[id]=(n.getMonth()+1)+"/"+n.getDate();else delete next[id];
+  try{await ref("clean_state").set({kind:"clean_state",done:next,at:Date.now()})}
+  catch{e.target.checked=!on}
+});
+
+const PANES=["plan","money","dev","clean"];
 let budgetStarted=false;
 function showTab(k){for(const p of PANES){$("pane-"+p).hidden=p!==k;$("tab-"+p).setAttribute("aria-selected",p===k)}if(k==="money"&&!budgetStarted){budgetStarted=true;window.__budgetReady.then(()=>initBudget($("pane-money")))}try{localStorage.setItem("genesis-tab",k)}catch{}}
 for(const p of PANES)$("tab-"+p).onclick=()=>showTab(p);
