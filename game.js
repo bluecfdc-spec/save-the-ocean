@@ -235,17 +235,32 @@
   const passBox = document.getElementById('passBox'), pbBuy = document.getElementById('pbBuy');
   let afterPass = null;
   function passStore() { const pl = window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform(); return pl === 'ios' || pl === 'android' ? pl : 'web'; }
+  // 한 줄 맞춤: 줄 안 넘치게 글씨를 조금씩 줄인다 (한 단어가 다음 줄로 떨어지지 않게)
+  function fitLines(root) {
+    root.querySelectorAll('.fit').forEach(el => {
+      el.style.fontSize = ''; let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > 9 && n++ < 30) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    });
+  }
+  function passStatusLine() {
+    const st = LB.status();
+    if (!LB.canPost() || !window.AUTH || !AUTH.user()) return t('pc.web', { m: LB.FREE });
+    if (st.kind === 'pass') return t('pb.has', { d: st.end });
+    if (st.kind === 'free') return t('pc.free', { n: st.left, m: st.total });
+    return t('pc.zero');
+  }
   function openPassBox(then) {
     afterPass = then || null;
     const live = !!(window.PASS && PASS.available()), si = LB.seasonInfo(), price = window.PASS ? PASS.price() : '₩3,900';
     passBox.classList.toggle('demo', !live);
     document.getElementById('pbSeason').textContent = t('pb.season', { n: si.n, a: si.start, b: si.end });
     document.getElementById('pbPrice').textContent = price;
-    document.getElementById('pbStat').textContent = live ? statusText() : t('reg.none', { p: price });
-    document.getElementById('pbFine').textContent = t('pb.fine', { b: si.end, s: t('pb.store.' + passStore()) });
-    pbBuy.disabled = false; pbBuy.textContent = t('pb.buy', { p: price });
+    document.getElementById('pbStat').textContent = passStatusLine();
+    document.getElementById('pbFine').textContent = t('pb.fine', { b: si.end });
+    pbBuy.disabled = LB.hasPass(); pbBuy.textContent = LB.hasPass() ? t('pb.has', { d: si.end }) : t('pb.buy', { p: price });
     document.getElementById('pbRestore').style.display = live ? '' : 'none';
     passBox.classList.add('show');
+    fitLines(passBox);
   }
   function closePassBox() { passBox.classList.remove('show'); afterPass = null; renderReg(); }
   document.getElementById('pbClose').addEventListener('click', closePassBox);
@@ -263,22 +278,28 @@
     if (LB.hasPass()) { const next = afterPass; closePassBox(); if (next) next(); }
   });
   function buyPass(then) { openPassBox(then); }
-  // 시작 화면 위 가운데 상태 표시: 남은 무료 등록 / 이용권 사용 중 — 누르면 결제 화면 (무료가 남아 있어도 미리 살 수 있음)
-  const pcEl = document.getElementById('passChip');
+  // 이용권 상태: 오른쪽 위 메달(숫자 = 남은 무료 등록, ∞ = 이용권 사용 중) + 맨 아래 가로 버튼 — 누르면 결제 화면
+  const pmEl = document.getElementById('passMedal'), pbarEl = document.getElementById('passBar');
   function renderPassChip() {
-    const price = window.PASS ? PASS.price() : '₩3,900', st = LB.status();
-    let a, b, has = false;
-    if (!LB.canPost() || !window.AUTH || !AUTH.user()) { a = t('pc.freeWeb', { m: LB.FREE }); b = t('pc.buy', { p: price }); }
-    else if (st.kind === 'pass') { has = true; a = t('pc.has'); b = t('pc.until', { d: st.end }); }
-    else if (st.kind === 'free') { a = t('pc.free', { n: st.left, m: st.total }); b = t('pc.buy', { p: price }); }
-    else { a = t('pc.zero'); b = t('pc.buy', { p: price }); }
-    if (LB.canPost() && window.AUTH && !AUTH.user()) a = t('pc.free', { n: LB.FREE, m: LB.FREE });
-    document.getElementById('pc1').textContent = a; document.getElementById('pc2').textContent = b;
-    pcEl.classList.toggle('has', has);
+    const price = window.PASS ? PASS.price() : '₩3,900', st = LB.status(), inApp = LB.canPost() && window.AUTH && AUTH.user();
+    const has = !!inApp && st.kind === 'pass', left = !inApp ? LB.FREE : st.kind === 'free' ? st.left : 0;
+    document.getElementById('pmBadge').textContent = has ? '∞' : String(left);
+    pmEl.classList.toggle('has', has); pmEl.classList.toggle('zero', !has && left <= 0);
+    pmEl.setAttribute('aria-label', has ? t('pbar.has') : passStatusLine());
+    document.getElementById('pbrT').textContent = has ? t('pbar.has') : t('pbar.t');
+    document.getElementById('pbrM').textContent = has ? '' : t('pbar.m');
+    document.getElementById('pbrP').textContent = has ? t('pbar.until', { d: st.end }) : price;
+    pbarEl.classList.toggle('has', has);
+    const hall = document.getElementById('hall'); if (hall && hall.offsetWidth) pbarEl.style.width = hall.offsetWidth + 'px';
+    const m = document.getElementById('pbrM'); m.style.display = ''; if (m.scrollWidth > m.clientWidth + 1) m.style.display = 'none';   // 다 안 들어가면 가운데 글은 숨김 (잘린 글자 안 보이게)
   }
-  pcEl.addEventListener('click', () => { if (pcEl.classList.contains('has')) { showToast(t('reg.pass', { d: LB.seasonInfo().end })); return; } openPassBox(null); });
+  pmEl.addEventListener('click', e => { e.stopPropagation(); openPassBox(null); });
+  pbarEl.addEventListener('click', () => openPassBox(null));
   renderPassChip();
   document.addEventListener('i18n:change', renderPassChip);
+  window.addEventListener('resize', renderPassChip);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderPassChip);
+  setTimeout(renderPassChip, 400); setTimeout(renderPassChip, 1500);
   setInterval(() => { if (state !== 'play') renderPassChip(); }, 3000);
   if (new URLSearchParams(location.search).get('preview') === 'pass') setTimeout(() => openPassBox(null), 600);
 
