@@ -169,11 +169,12 @@
     const st = LB.status();
     if (st.kind === 'pass') return t('reg.pass', { d: st.end });
     if (st.kind === 'free') return t('reg.left', { n: st.left, m: st.total });
-    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩2,900' });
+    if (st.kind === 'none') return t('reg.none', { p: window.PASS ? PASS.price() : '₩3,900' });
     return t('reg.app');
   }
   function renderReg() {
     const p = LB.profile(), f = p && WAR.byId(p.faction);
+    if (typeof renderPassChip === 'function') try { renderPassChip(); } catch (e) {}
     panelFaction();
     regRow.style.display = TEST ? 'none' : '';
     profLine.innerHTML = p && f ? '<span class="pf-flag">' + WAR.flagEmoji(p.flag) + '</span><b class="pf-name">' + LB.escape(p.name) + '</b><span class="pf-fac" style="--fc:' + f.color + '"><img src="' + f.icon + '" alt=""><i>' + t('f.' + f.key) + '</i></span>' : '';
@@ -185,7 +186,7 @@
     if (loginRow && (done || !needLogin())) loginRow.style.display = 'none';
     const st = LB.status();
     regBtn.disabled = zero || !LB.ready || !!lastFinal.busy;
-    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩2,900' }) : t('reg.btn');
+    regBtn.textContent = st.kind === 'none' && !needLogin() ? t('reg.buy', { p: window.PASS ? PASS.price() : '₩3,900' }) : t('reg.btn');
     regNote.textContent = !LB.ready ? t('reg.offline') : zero ? t('reg.zero') : needLogin() ? t('reg.login', { n: LB.FREE }) : statusText();
   }
   async function showOver() {
@@ -229,14 +230,57 @@
     showToast(t(SUBMIT_ERR[r.reason] || 'toast.submitFail'));
   }
   // 시즌 이용권 결제 (앱: 스토어 결제 → 결제 확인 서버 → 이용권 생김)
-  async function buyPass(then) {
-    if (!window.PASS || !PASS.available()) { showToast(t('toast.webOnly')); return; }
-    regBtn.disabled = true; regBtn.textContent = t('pass.buying');
-    const r = await PASS.buy();
-    renderReg();
-    if (r.ok) { showToast(t('pass.done', { d: LB.seasonInfo().end })); if (then) then(); }
-    else if (r.reason !== 'cancelled') showToast(t('pass.err.' + (r.reason || 'error')) || t('toast.purchaseFail'));
+  //  무료 3회를 다 쓰면 먼저 우리 결제 화면(무엇을 사는지·가격·끝나는 날)을 보여 주고, [결제] 를 누르면 스토어 결제 창이 뜬다.
+  //  웹·보기용(?preview=pass): 같은 화면을 보여 주되 결제는 하지 않는다.
+  const passBox = document.getElementById('passBox'), pbBuy = document.getElementById('pbBuy');
+  let afterPass = null;
+  function passStore() { const pl = window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform(); return pl === 'ios' || pl === 'android' ? pl : 'web'; }
+  function openPassBox(then) {
+    afterPass = then || null;
+    const live = !!(window.PASS && PASS.available()), si = LB.seasonInfo(), price = window.PASS ? PASS.price() : '₩3,900';
+    passBox.classList.toggle('demo', !live);
+    document.getElementById('pbSeason').textContent = t('pb.season', { n: si.n, a: si.start, b: si.end });
+    document.getElementById('pbPrice').textContent = price;
+    document.getElementById('pbStat').textContent = live ? statusText() : t('reg.none', { p: price });
+    document.getElementById('pbFine').textContent = t('pb.fine', { b: si.end, s: t('pb.store.' + passStore()) });
+    pbBuy.disabled = false; pbBuy.textContent = t('pb.buy', { p: price });
+    document.getElementById('pbRestore').style.display = live ? '' : 'none';
+    passBox.classList.add('show');
   }
+  function closePassBox() { passBox.classList.remove('show'); afterPass = null; renderReg(); }
+  document.getElementById('pbClose').addEventListener('click', closePassBox);
+  pbBuy.addEventListener('click', async () => {
+    if (!window.PASS || !PASS.available()) { showToast(t('pb.demoTap')); return; }
+    pbBuy.disabled = true; pbBuy.textContent = t('pass.buying');
+    const r = await PASS.buy();
+    pbBuy.disabled = false; pbBuy.textContent = t('pb.buy', { p: PASS.price() });
+    if (r.ok) { const next = afterPass; closePassBox(); showToast(t('pass.done', { d: LB.seasonInfo().end })); if (next) next(); }
+    else if (r.reason !== 'cancelled') showToast(t('pass.err.' + (r.reason || 'error')) || t('toast.purchaseFail'));
+  });
+  document.getElementById('pbRestore').addEventListener('click', async e => {
+    const b = e.currentTarget; b.disabled = true; const r = await PASS.restore(); b.disabled = false;
+    showToast(r.ok && r.found ? t('toast.restored') : r.ok ? t('toast.restoreNone') : t('toast.purchaseFail'));
+    if (LB.hasPass()) { const next = afterPass; closePassBox(); if (next) next(); }
+  });
+  function buyPass(then) { openPassBox(then); }
+  // 시작 화면 위 가운데 상태 표시: 남은 무료 등록 / 이용권 사용 중 — 누르면 결제 화면 (무료가 남아 있어도 미리 살 수 있음)
+  const pcEl = document.getElementById('passChip');
+  function renderPassChip() {
+    const price = window.PASS ? PASS.price() : '₩3,900', st = LB.status();
+    let a, b, has = false;
+    if (!LB.canPost() || !window.AUTH || !AUTH.user()) { a = t('pc.freeWeb', { m: LB.FREE }); b = t('pc.buy', { p: price }); }
+    else if (st.kind === 'pass') { has = true; a = t('pc.has'); b = t('pc.until', { d: st.end }); }
+    else if (st.kind === 'free') { a = t('pc.free', { n: st.left, m: st.total }); b = t('pc.buy', { p: price }); }
+    else { a = t('pc.zero'); b = t('pc.buy', { p: price }); }
+    if (LB.canPost() && window.AUTH && !AUTH.user()) a = t('pc.free', { n: LB.FREE, m: LB.FREE });
+    document.getElementById('pc1').textContent = a; document.getElementById('pc2').textContent = b;
+    pcEl.classList.toggle('has', has);
+  }
+  pcEl.addEventListener('click', () => { if (pcEl.classList.contains('has')) { showToast(t('reg.pass', { d: LB.seasonInfo().end })); return; } openPassBox(null); });
+  renderPassChip();
+  document.addEventListener('i18n:change', renderPassChip);
+  setInterval(() => { if (state !== 'play') renderPassChip(); }, 3000);
+  if (new URLSearchParams(location.search).get('preview') === 'pass') setTimeout(() => openPassBox(null), 600);
 
   // ───────────── 프로필 (아이디 · 국기 · 세력) ─────────────
   const profEl = document.getElementById('profile'), profName = document.getElementById('profName');

@@ -10,7 +10,7 @@ admin.initializeApp();
 const db = admin.firestore();
 const RC_SECRET = defineSecret('RC_SECRET');
 const PRODUCT = 'ocean_season_pass';
-const OPTS = { region: 'asia-northeast3', cors: true, maxInstances: 5 };
+const OPTS = { region: 'asia-northeast3', cors: true, maxInstances: 2 };   // 동시에 도는 서버 최대 2대 — 공격이 와도 비용이 크게 못 늘게 (12/20)
 
 // 한국 시간 기준 시즌 번호. 2026년 12월 = 시즌 1, 그 뒤 3개월마다 +1
 function seasonOf(ms) {
@@ -56,12 +56,13 @@ exports.deleteMe = onCall(OPTS, async req => {
   const a = storeUser(req), uid = a.uid;
   const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
   const acct = await db.collection('accounts').doc(uid).get();
-  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const nowS = seasonOf(Date.now());   // 무료 3회는 시즌마다 (2026-12-15) — 이번 시즌에 쓴 횟수만 남긴다
+  const used = acct.exists && (acct.data().fs | 0) === nowS ? (acct.data().freeUsed | 0) : 0;
   const batch = db.batch();
   if (sub) {   // 무료 사용 횟수만 남긴다 (스토어 계정 번호 기준) — 같은 계정으로 다시 가입해도 3회가 다시 생기지 않게
     const bRef = db.collection('burned').doc(String(sub));
     const b = await bRef.get();
-    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists && (b.data().fs | 0) === nowS ? (b.data().freeUsed | 0) : 0)), fs: nowS });
   }
   const prof = await db.collection('profiles').doc(uid).get();
   if (prof.exists && prof.data().name) {
@@ -112,12 +113,13 @@ exports.tankDeleteMe = onCall(OPTS, async req => {
   const a = storeUser(req), uid = a.uid;
   const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
   const acct = await db.collection('tk_accounts').doc(uid).get();
-  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const nowS = seasonOf(Date.now());   // 무료 3회는 시즌마다 (2026-12-15) — 이번 시즌에 쓴 횟수만 남긴다
+  const used = acct.exists && (acct.data().fs | 0) === nowS ? (acct.data().freeUsed | 0) : 0;
   const batch = db.batch();
   if (sub) {
     const bRef = db.collection('tk_burned').doc(String(sub));
     const b = await bRef.get();
-    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists && (b.data().fs | 0) === nowS ? (b.data().freeUsed | 0) : 0)), fs: nowS });
   }
   const prof = await db.collection('tk_profiles').doc(uid).get();
   if (prof.exists && prof.data().name) {
@@ -169,12 +171,13 @@ exports.spaceDeleteMe = onCall(OPTS, async req => {
   const a = storeUser(req), uid = a.uid;
   const prov = a.token.firebase.sign_in_provider, sub = ((a.token.firebase.identities || {})[prov] || [])[0];
   const acct = await db.collection('sp_accounts').doc(uid).get();
-  const used = acct.exists ? (acct.data().freeUsed | 0) : 0;
+  const nowS = seasonOf(Date.now());   // 무료 3회는 시즌마다 (2026-12-15) — 이번 시즌에 쓴 횟수만 남긴다
+  const used = acct.exists && (acct.data().fs | 0) === nowS ? (acct.data().freeUsed | 0) : 0;
   const batch = db.batch();
   if (sub) {
     const bRef = db.collection('sp_burned').doc(String(sub));
     const b = await bRef.get();
-    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists ? (b.data().freeUsed | 0) : 0)) });
+    batch.set(bRef, { freeUsed: Math.min(3, Math.max(used, b.exists && (b.data().fs | 0) === nowS ? (b.data().freeUsed | 0) : 0)), fs: nowS });
   }
   const prof = await db.collection('sp_profiles').doc(uid).get();
   if (prof.exists && prof.data().name) {
@@ -189,4 +192,26 @@ exports.spaceDeleteMe = onCall(OPTS, async req => {
   const r = await Promise.all(['profiles', 'accounts', 'tk_profiles', 'tk_accounts'].map(c => db.collection(c).doc(uid).get()));
   if (r.every(d => !d.exists)) await admin.auth().deleteUser(uid);
   return { ok: true };
+});
+
+
+// ───────── 요금 안전장치 (2026-12-20 홍균님 요청) ─────────
+//  예산(₩10,000) 알림이 Pub/Sub 주제 'budget-stop' 으로 오면, 실제 쓴 돈이 예산을 넘었을 때
+//  이 프로젝트(save-the-ocean-a96f1)에서만 결제 계정을 떼어 낸다 → 유료 기능이 멈추고 더 이상 돈이 안 나감.
+//  · 크림톡 등 같은 결제 계정의 다른 프로젝트는 건드리지 않는다 (프로젝트 이름을 고정해 둠)
+//  · 필요 권한: 이 함수의 서비스 계정에 프로젝트 '프로젝트 결제 관리자(roles/billing.projectManager)'
+//  · 되살리기: Firebase 콘솔 → 요금제 → 결제 계정 다시 연결 (오늘_할일_1220.md 3-1번)
+const { onMessagePublished } = require('firebase-functions/v2/pubsub');
+const { GoogleAuth } = require('google-auth-library');
+const BILLING_PROJECT = 'projects/save-the-ocean-a96f1';
+exports.budgetStop = onMessagePublished({ topic: 'budget-stop', region: 'asia-northeast3', maxInstances: 1 }, async ev => {
+  const d = (ev.data && ev.data.message && ev.data.message.json) || {};
+  console.log('예산 알림', JSON.stringify({ cost: d.costAmount, budget: d.budgetAmount, name: d.budgetDisplayName }));
+  if (!(typeof d.costAmount === 'number' && typeof d.budgetAmount === 'number' && d.costAmount > d.budgetAmount)) return;
+  const client = await new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-billing'] }).getClient();
+  const url = `https://cloudbilling.googleapis.com/v1/${BILLING_PROJECT}/billingInfo`;
+  const info = await client.request({ url });
+  if (!info.data.billingEnabled) { console.log('이미 결제가 끊겨 있음'); return; }
+  await client.request({ url, method: 'PUT', data: { billingAccountName: '' } });
+  console.warn(`예산 초과 (${d.costAmount} > ${d.budgetAmount}) — ${BILLING_PROJECT} 결제 계정을 떼어 냄`);
 });

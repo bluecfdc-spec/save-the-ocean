@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  시즌 이용권 (₩2,900 · 그 시즌 끝까지 기록 등록 무제한)
+//  시즌 이용권 (₩3,900 · 그 시즌 끝까지 기록 등록 무제한)
 //  · 결제: RevenueCat(스토어 영수증 처리) — 앱 사용자 ID = Firebase 로그인 uid
 //  · 확인: 결제 뒤 서버 함수 claimPass 가 RevenueCat 에서 영수증을 확인하고 passes/{uid}_s{시즌} 을 만든다
 //          (이 문서가 있어야 서버 규칙이 4번째 기록부터 받아 준다 — 앱에서 조작해도 소용없음)
@@ -15,7 +15,7 @@
   P.available = () => native() && !!(platform() === 'ios' ? CFG.rcAppleKey : CFG.rcGoogleKey);
   P.price = function () {
     if (priceStr) return priceStr;
-    const fb = CFG.fallbackPrice || {}; return (window.I18N && fb[I18N.lang]) || fb.ko || '₩2,900';
+    const fb = CFG.fallbackPrice || {}; return (window.I18N && fb[I18N.lang]) || fb.ko || '₩3,900';
   };
 
   async function setup() {

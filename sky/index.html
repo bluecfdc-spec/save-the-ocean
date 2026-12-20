@@ -29,8 +29,8 @@ img{max-width:100%}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="../common/firebase-config.js?v=1"></script>
-<script src="slb.js?v=61"></script>
-<script src="sui.js?v=61"></script>
+<script src="slb.js?v=62"></script>
+<script src="sui.js?v=62"></script>
 <script>/* 점령전 지도 설정 (warmap.js) — 우주 전장. 세력 줄을 누르면 내 세력이 바뀐다 */
 window.WARMAP_CFG={kind:'sky',bg:'assets/war_bg.jpg?v=1',big:'assets/war_ship.png?v=1',base:30000,
   fmt:function(n){return LB.secSum(n)+'초'},
@@ -472,7 +472,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 <script>
 // 새 버전 확인: 브라우저(특히 카톡 안 브라우저)가 예전 페이지를 저장해 두고 보여주는 것을 막는다
-(function(){var VER='62';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+(function(){var VER='63';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   t=(t||'').trim();if(t&&t!==VER&&location.search.indexOf('v='+t)<0){var q=new URLSearchParams(location.search);q.set('v',t);location.replace(location.pathname+'?'+q.toString())}}).catch(function(){})}catch(e){}})();
 (function(){
 const $=id=>document.getElementById(id);

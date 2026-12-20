@@ -180,6 +180,31 @@
   #regNote { font-family: system-ui, sans-serif; font-size: 12px; color: #a9c3da; }
   .link { background: none; border: 0; color: #8fd3ff; font-family: system-ui, sans-serif; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px; }
   .btn:disabled { opacity: .5; }
+  /* 시작 화면 위 가운데: 남은 무료 등록 · 시즌 이용권 상태 (누르면 결제 화면) — 2026-12-20 */
+  #passChip { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--app-top, 0px) + var(--app-w) * 0.103 + 4px); z-index: 24; max-width: calc(var(--app-w) - 200px); min-width: 120px; padding: 4px 10px; border-radius: 14px; border: 1.5px solid #ffd77a; background: rgba(4, 22, 40, .82); color: #fff; font-family: system-ui, sans-serif; line-height: 1.25; text-align: center; cursor: pointer; box-shadow: 0 0 12px #ffd77a55; }
+  #passChip .pc1 { display: block; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #passChip .pc2 { display: block; font-size: 11px; font-weight: 700; color: #ffd77a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #passChip.has .pc2 { color: #7dffb0; }
+  body.playing #passChip, body.over #passChip { display: none; }
+  /* 시즌 이용권 결제 화면 (2026-12-20) */
+  #passBox { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; background: rgba(2, 10, 20, .85); padding: 14px; }
+  #passBox.show { display: flex; }
+  #passBox .card { width: min(100%, 380px); max-height: 100%; overflow-y: auto; background: linear-gradient(#123a63, #071a2e); border: 2px solid #ffd77a; border-radius: 18px; padding: 18px 16px 14px; text-align: center; box-shadow: 0 0 30px #ffd77a44; }
+  #passBox .pb-badge { font-size: 46px; line-height: 1; }
+  #passBox h3 { margin: 6px 0 2px; font-size: 22px; color: #ffd77a; }
+  #passBox .pb-season { font-family: system-ui, sans-serif; font-size: 13px; color: #a9c3da; }
+  #passBox .pb-price { font-family: 'Orbitron', system-ui, sans-serif; font-weight: 900; font-size: 40px; color: #fff; margin: 10px 0 4px; text-shadow: 0 0 14px #2b9dff; }
+  #passBox .pb-price small { display: block; font-family: system-ui, sans-serif; font-weight: 600; font-size: 12px; color: #ffe7a8; letter-spacing: 0; text-shadow: none; }
+  #passBox ul { list-style: none; padding: 0; margin: 12px 0; text-align: left; font-family: system-ui, sans-serif; font-size: 14px; color: #e8f4ff; }
+  #passBox li { padding: 7px 10px; margin: 5px 0; border-radius: 10px; background: rgba(143, 211, 255, .1); }
+  #passBox li b { color: #7dffb0; margin-right: 6px; }
+  #passBox .pb-stat { font-family: system-ui, sans-serif; font-size: 12px; color: #ffe7a8; margin: 4px 0 10px; }
+  #passBox .pb-buy { width: 100%; font-size: 18px; padding: 15px 10px; min-width: 0; border-color: #ffd77a; background: linear-gradient(#ffb02e, #d0700a); box-shadow: 0 5px 0 #6a3500, 0 0 18px #ffb02e66; }
+  #passBox .pb-row { display: flex; gap: 8px; margin-top: 10px; }
+  #passBox .pb-row .btn { flex: 1; min-width: 0; padding: 10px 6px; font-size: 13px; }
+  #passBox .pb-fine { font-family: system-ui, sans-serif; font-size: 11px; color: #8aa6bf; margin-top: 10px; line-height: 1.5; }
+  #passBox .pb-demo { font-family: system-ui, sans-serif; font-size: 12px; color: #ffcf6e; background: rgba(255, 176, 46, .14); border-radius: 8px; padding: 5px; margin-bottom: 8px; display: none; }
+  #passBox.demo .pb-demo { display: block; }
   #profile { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(2, 10, 20, .8); padding: 14px; }
   #profile.show { display: flex; }
   #profile .card { width: min(100%, 380px); max-height: 100%; overflow-y: auto; background: linear-gradient(#0d2a48, #071a2e); border: 2px solid #8fd3ff; border-radius: 16px; padding: 14px; text-align: center; touch-action: pan-y; }
@@ -248,6 +273,7 @@
   .pane > * { width: 100%; }
   .war-title { font-family: system-ui, sans-serif; font-size: 11px; color: #a9c3da; text-align: center; padding-bottom: 3px; }
   .pane .war-map { width: 100%; margin: 0 auto; flex: 0 0 auto; }
+  .war-pick { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 700; color: #ffe7a8; text-align: center; margin-top: 6px; letter-spacing: .03em; }
   .war-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 5px; }
   .war-row, .war-row:first-child { display: flex; flex-direction: column; align-items: center; border: 0; margin: 0; padding: 3px 2px; font-size: 12px; text-align: center; border-radius: 8px; }
   .war-row .top { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -417,6 +443,27 @@
     </div>
   </div>
 </div>
+<div id="passBox" role="dialog" aria-modal="true">
+  <div class="card">
+    <div class="pb-demo" data-i18n="pb.demo">👀 보기용 화면이에요 · 실제 결제는 앱에서</div>
+    <div class="pb-badge">🎫</div>
+    <h3 data-i18n="pb.title">시즌 이용권</h3>
+    <div class="pb-season" id="pbSeason"></div>
+    <div class="pb-price"><span id="pbPrice">₩3,900</span><small data-i18n="pb.once">한 번 결제 · 자동 결제 없음</small></div>
+    <ul>
+      <li><b>✓</b><span data-i18n="pb.b1">이번 시즌 끝까지 기록 등록 무제한</span></li>
+      <li><b>✓</b><span data-i18n="pb.b2">올린 점수가 시즌 TOP 10과 세력 점령전에 바로 반영</span></li>
+      <li><b>✓</b><span data-i18n="pb.b3">플레이와 세력 선택은 원래부터 무료·무제한</span></li>
+    </ul>
+    <div class="pb-stat" id="pbStat"></div>
+    <button class="btn pb-buy" id="pbBuy"></button>
+    <div class="pb-row">
+      <button class="btn" id="pbRestore" data-i18n="pass.restore">구매 복원</button>
+      <button class="btn red" id="pbClose" data-i18n="pb.close">닫기</button>
+    </div>
+    <div class="pb-fine" id="pbFine"></div>
+  </div>
+</div>
 <div id="profile" role="dialog" aria-modal="true">
   <div class="card">
     <h3 data-i18n="prof.title">내 프로필</h3>
@@ -462,6 +509,7 @@
 
     <div class="overlay" id="startOverlay">
       <div id="visits" data-i18n="visits.empty">오늘 – · 누적 –</div>
+      <button type="button" id="passChip"><span class="pc1" id="pc1"></span><span class="pc2" id="pc2"></span></button>
       <div class="spacer"></div>
       <button class="start-btn" id="startBtn" data-i18n-label="aria.start" aria-label="작전 시작"><span class="arrow">▶</span><span class="t1" data-i18n="start">작전 시작</span></button>
       <div class="tabs" id="hall">
@@ -507,19 +555,19 @@
       <div class="zone right" id="zRight" role="button" data-i18n-label="aria.right" aria-label="오른쪽으로 이동"></div>
     </div>
     <div id="skillPanel" role="button" aria-label="special"></div>
-    <div id="facSwitch"><div class="fs-title" data-i18n="fs.title">⚔️ 세력 변경</div><div class="fs-row"></div></div>
+    <div id="facSwitch"><div class="fs-title" data-i18n="fs.title">⚔️ 세력을 선택하세요</div><div class="fs-row"></div></div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
-<script src="i18n.js?v=20261207s"></script>
+<script src="i18n.js?v=20261220b"></script>
 <script>I18N.apply();</script>
 <script src="firebase-config.js?v=20261207s"></script>
 <script>window.STO_CONFIG = { WAR_BASE: 30000, CACHE_MIN: 5, FACTION_SWITCH: 'free' };  // 무료 3회·시즌 이용권은 leaderboard.js + 서버 규칙</script>
 <script src="audio.js?v=20261007o"></script>
-<script src="leaderboard.js?v=20261207s"></script>
-<script src="war.js?v=20261207s"></script>
+<script src="leaderboard.js?v=20261215a"></script>
+<script src="war.js?v=20261220b"></script>
 <script>
   // iOS 더블탭 확대/핀치 확대 방지 (버튼 연타 시 화면이 커지는 문제)
   (function () {
@@ -534,6 +582,6 @@
     document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   })();
 </script>
-<script src="game.js?v=20261212a"></script>
+<script src="game.js?v=20261220b"></script>
 </body>
 </html>

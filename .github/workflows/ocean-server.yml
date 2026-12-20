@@ -1,4 +1,5 @@
 # 오션럼블 서버 반영 — main 에 합쳐지면 Firestore 규칙(firestore.rules)과 서버 함수(ocean-app/functions)를 올린다
+#  · 필요: 시크릿 SINYONG_EMAIL (규칙의 'WIFE_EMAIL' 자리에 넣음 — 없으면 규칙을 올리지 않음)
 #  · 필요: 시크릿 FIREBASE_SA (서비스 계정 JSON — 이미 있음. 'Firebase 규칙 관리자'·'Cloud Functions 관리자' 권한 필요)
 #  · 서버 함수는 Blaze(종량) 요금제에서만 올라감. 시크릿 RC_SECRET(RevenueCat 비밀 키)이 있으면 함께 넣음
 name: ocean-server
@@ -21,8 +22,16 @@ jobs:
         run: |
           [ -n "$SA" ] || { echo "::error::시크릿 FIREBASE_SA 가 없습니다"; exit 1; }
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
-      - name: Firestore 규칙 올리기
-        run: npx -y firebase-tools@14 deploy --only firestore:rules --project save-the-ocean-a96f1 --non-interactive
+      - name: Firestore 규칙 올리기 (시뇽 메일 자리 채운 뒤에만)
+        env: { SE: "${{ secrets.SINYONG_EMAIL }}" }
+        run: |
+          # firestore.rules 의 'WIFE_EMAIL' 자리를 그대로 올리면 시뇽 일정표 접근이 끊긴다 → 시크릿이 없으면 규칙은 올리지 않음
+          if [ -z "$SE" ]; then echo "::error::시크릿 SINYONG_EMAIL 이 없어 규칙을 올리지 않았습니다"; exit 1; fi
+          case "$SE" in *"'"*|*'\'*|*' '*) echo "::error::SINYONG_EMAIL 형식이 이상합니다"; exit 1;; esac
+          cp firestore.rules "$RUNNER_TEMP/firestore.rules.bak"
+          SE="$SE" python3 -c "import os;p='firestore.rules';s=open(p,encoding='utf-8').read();k=\", 'WIFE_EMAIL']\";assert s.count(k)==1;open(p,'w',encoding='utf-8').write(s.replace(k,\", '\"+os.environ['SE']+\"']\"))"
+          npx -y firebase-tools@14 deploy --only firestore:rules --project save-the-ocean-a96f1 --non-interactive
+          cp "$RUNNER_TEMP/firestore.rules.bak" firestore.rules
       - name: 서버 함수 올리기 (Blaze 요금제 필요)
         continue-on-error: true
         env: { RC: "${{ secrets.RC_SECRET }}" }
