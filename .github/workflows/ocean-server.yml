@@ -38,7 +38,10 @@ jobs:
         run: |
           cd ocean-app/functions && npm install --no-audit --no-fund && cd ../..
           if [ -n "$RC" ]; then printf '%s' "$RC" | npx -y firebase-tools@14 functions:secrets:set RC_SECRET --data-file - --project save-the-ocean-a96f1 --non-interactive --force; fi
-          npx -y firebase-tools@14 deploy --only functions:ocean --project save-the-ocean-a96f1 --non-interactive --force \
+          # 결제 확인 비밀 키(RC_SECRET)가 아직 없으면, 키가 필요 없는 함수(1만 원 자동 차단·계정 삭제)만 먼저 올린다
+          ONLY=functions:ocean
+          if [ -z "$RC" ]; then ONLY=functions:ocean:budgetStop,functions:ocean:deleteMe,functions:ocean:tankDeleteMe,functions:ocean:spaceDeleteMe; fi
+          npx -y firebase-tools@14 deploy --only "$ONLY" --project save-the-ocean-a96f1 --non-interactive --force \
             || echo "::warning::서버 함수를 못 올렸습니다 — Firebase 를 Blaze 요금제로 바꾼 뒤 Actions → ocean-server → Run workflow 를 다시 누르세요"
       - if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
