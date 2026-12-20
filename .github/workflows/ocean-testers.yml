@@ -1,0 +1,27 @@
+# 오션럼블 TestFlight 내부 테스터에 팀 사람(홍균·시뇽) 넣기 — ops/asc/testers.flag 를 고쳐 올리면 돈다
+name: ocean-testers
+on:
+  push:
+    paths: ['ops/asc/testers.flag']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ vars.OCEAN_ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ vars.OCEAN_ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 테스터 넣기
+        env: { P8: "${{ secrets.OCEAN_ASC_KEY_P8 }}" }
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/k.p8"
+          else printf '%s' "$P8" | tr -d ' \n\r' | base64 --decode > "$RUNNER_TEMP/keys/k.p8"; fi
+          export KEY_PATH="$RUNNER_TEMP/keys/k.p8"
+          python3 -m pip install --quiet 'pyjwt[crypto]' requests
+          python3 tools/asc-testers.py
+          rm -rf "$RUNNER_TEMP/keys"
