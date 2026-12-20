@@ -36,6 +36,9 @@ jobs:
         continue-on-error: true
         env: { RC: "${{ secrets.RC_SECRET }}" }
         run: |
+          # 서버 함수에 필요한 구글 기능을 미리 켠다 (이미 켜져 있으면 그냥 넘어감)
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
+          gcloud services enable secretmanager.googleapis.com pubsub.googleapis.com eventarc.googleapis.com run.googleapis.com cloudbilling.googleapis.com --project save-the-ocean-a96f1 --quiet || echo "::warning::구글 기능 켜기 실패"
           cd ocean-app/functions && npm install --no-audit --no-fund && cd ../..
           if [ -n "$RC" ]; then printf '%s' "$RC" | npx -y firebase-tools@14 functions:secrets:set RC_SECRET --data-file - --project save-the-ocean-a96f1 --non-interactive --force; fi
           # 결제 확인 비밀 키(RC_SECRET)가 아직 없으면, 키가 필요 없는 함수(1만 원 자동 차단·계정 삭제)만 먼저 올린다
