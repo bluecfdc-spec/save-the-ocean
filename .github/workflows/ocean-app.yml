@@ -124,6 +124,9 @@ jobs:
         run: |
           [ -n "$P8" ] || { echo "::error::시크릿 OCEAN_ASC_KEY_P8 이 없습니다 (애플 계정 → App Store Connect API 키)"; exit 1; }
           [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] || { echo "::error::변수 OCEAN_ASC_KEY_ID / OCEAN_ASC_ISSUER_ID 가 비어 있습니다"; exit 1; }
+          case "$ASC_KEY_ID$ASC_ISSUER_ID" in *PRIVATE*|*BEGIN*) echo "::error::변수 OCEAN_ASC_KEY_ID 또는 OCEAN_ASC_ISSUER_ID 에 열쇠 글이 들어 있습니다 — 변수는 남에게 보이니 바로 고치고, 애플에서 그 열쇠를 지운 뒤 새로 만드세요"; exit 1;; esac
+          echo "$ASC_KEY_ID" | grep -Eq '^[A-Z0-9]{10}$' || { echo "::error::OCEAN_ASC_KEY_ID 모양이 이상합니다 (영어 대문자·숫자 10자여야 함)"; exit 1; }
+          echo "$ASC_ISSUER_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' || { echo "::error::OCEAN_ASC_ISSUER_ID 모양이 이상합니다 (8-4-4-4-12 형태여야 함)"; exit 1; }
           mkdir -p "$RUNNER_TEMP/keys"
           if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
           else printf '%s' "$P8" | tr -d ' \n\r' | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"; fi
