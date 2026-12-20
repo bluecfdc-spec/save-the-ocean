@@ -147,14 +147,19 @@ def _():
         want.setdefault(k, 'NONE')
     want.setdefault('violenceCartoonOrFantasy', 'INFREQUENT_OR_MILD')
     want.setdefault('gambling', False); want.setdefault('unrestrictedWebAccess', False)
-    try:
-        call('PATCH', '/v1/ageRatingDeclarations/' + decl['id'], json={'data': {'type': 'ageRatingDeclarations', 'id': decl['id'], 'attributes': want}})
-    except ApiError as e:
-        # 모르는 항목 때문에 거절되면, 오류에 나온 항목을 빼고 한 번 더
-        import re
-        bad = set(re.findall(r"'([a-zA-Z]+)'", str(e))) | set(re.findall(r'/attributes/([a-zA-Z]+)', str(e)))
-        for b in bad: want.pop(b, None)
-        call('PATCH', '/v1/ageRatingDeclarations/' + decl['id'], json={'data': {'type': 'ageRatingDeclarations', 'id': decl['id'], 'attributes': want}})
+    import re
+    for _ in range(4):
+        try:
+            call('PATCH', '/v1/ageRatingDeclarations/' + decl['id'], json={'data': {'type': 'ageRatingDeclarations', 'id': decl['id'], 'attributes': want}}); break
+        except ApiError as e:
+            fixes = re.findall(r"attribute '([a-zA-Z]+)'\. Expected an? ([A-Z]+)", str(e))
+            if not fixes:
+                bad = set(re.findall(r'/attributes/([a-zA-Z]+)', str(e)))
+                if not bad: raise
+                for k in bad: want.pop(k, None)
+            for k, t in fixes: want[k] = False if t == 'BOOLEAN' else 'NONE'
+    else:
+        raise ApiError('연령 등급 4번 시도 실패')
     return ', '.join('%s=%s' % kv for kv in sorted(want.items()) if kv[1] not in ('NONE', False))
 
 def upload_asset(create_path, rel_type, rel_key, rel_id, path):
@@ -221,7 +226,7 @@ def _():
     for _ in range(30):
         builds = call('GET', '/v1/builds', params={'filter[app]': APP, 'sort': '-uploadedDate', 'limit': 5})['data']
         ok = [b for b in builds if b['attributes']['processingState'] == 'VALID' and not b['attributes'].get('expired')]
-        if ok: break
+        if builds and builds[0]['attributes']['processingState'] == 'VALID': break   # 가장 최근 빌드가 처리 끝날 때까지 기다림
         print('빌드 처리 기다리는 중…', [b['attributes']['processingState'] for b in builds]); time.sleep(30)
     if not ok: raise ApiError('아직 처리된 빌드가 없음 (애플 처리 중) — 잠시 뒤 다시 실행')
     b = ok[0]
