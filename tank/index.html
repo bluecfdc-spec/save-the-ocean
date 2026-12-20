@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* 시험판도 새 버전이 올라오면 저절로 새로 열기 */
-(function () { var BUILD = '190'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
+(function () { var BUILD = '191'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -166,7 +166,10 @@
     --rp-card: linear-gradient(160deg, #3a2f1a, #15110a); --rp-li: rgba(255,212,81,.1); --rp-soft: #cfc6ab; --rp-dim: #9a8f78; --rp-stat: #9be37a; --rp-glow: #ff9a1f; }
   body.ingame .rp-medal { display: none; }
   /* 그림 시작 버튼 자리 (오션 start_btn.png 처럼 3:1, 글자는 그림 안) — 그림이 오면 #go 에 class="imgbtn" 만 붙이면 됨 */
-  #title .btn.go.imgbtn { width: min(88%, 380px); aspect-ratio: 3 / 1; padding: 0; border: 0; border-image: none; background: url(assets/v2/start_btn.png?v=1) center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 14px #ffcb3b77); }
+  #title .btn.go.imgbtn { width: min(88%, 380px); aspect-ratio: 3 / 1; padding: 0; border: 0; border-image: none; background: url(assets/v2/start_btn.png?v=1) center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 14px #ffcb3b77); animation: goldPulse 1.8s ease-in-out infinite; }
+  #title .btn.go.imgbtn:active { transform: scale(.95); }
+  @keyframes goldPulse { 0%, 100% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 10px #ffcb3b55); } 50% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 20px #ffcb3baa); } }
+  @media (prefers-reduced-motion: reduce) { #title .btn.go.imgbtn { animation: none; } }
   #title .rp-bar { margin-top: 2px; }
   #quitBtn.armed { background: #c0392b; border-color: #ffb3a8; box-shadow: 0 0 12px #ff5a4a; opacity: 1; }
 </style>
@@ -177,7 +180,7 @@
 
 <div id="title" class="ov">
   <div class="sp"></div>
-  <button id="go" class="btn go">출격!</button>
+  <button id="go" class="btn go imgbtn" aria-label="출격">출격!</button>
   <button id="rankProf" class="profline tap" style="display:none"></button>
   <div class="rtabs" id="tabsStart">
     <div class="tabbar"><button type="button" class="on" data-tab="war">⚔️ 점령전</button><button type="button" data-tab="top">🏆 시즌 TOP 10</button><button type="button" data-tab="hall">👑 명예의 전당</button></div>
