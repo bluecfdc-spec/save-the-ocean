@@ -508,7 +508,7 @@ function renderClean(){
   const items=clean.clean.slice().sort((a,b)=>(!!isDone(a))-(!!isDone(b))||(a.order??0)-(b.order??0));
   const left=items.filter(i=>!isDone(i)).length;
   pane.innerHTML=`<div class="wk-h todo-h" style="margin-top:18px"><h2>정리할 것</h2><small>남은 것 ${left} / 전체 ${items.length} · ${esc(clean.updated||"")} 기준</small></div>
-    ${items.map(i=>{const d=isDone(i);return `<article class="cl${d?" done":""}" data-id="${esc(i.id)}">
+    ${items.map((i,n)=>{const d=isDone(i),pg=n?items[n-1]:null,gh=i.group&&!d&&!(pg&&pg.group===i.group&&!isDone(pg))?`<div class="wk-h todo-h"><h2 style="font-size:17px">${esc(i.group)}</h2></div>`:"";return gh+`<article class="cl${d?" done":""}" data-id="${esc(i.id)}">
       <input type="checkbox" class="ck" aria-label="정리함" ${d?"checked":""}>
       <div class="body"><div><span class="tt">${esc(i.title)}</span>${i.hold&&!d?`<span class="hold">${esc(i.hold)}</span>`:""}</div>
         <dl><dt class="r">안 하면</dt><dd>${esc(i.risk)}</dd><dt class="l">하면</dt><dd>${esc(i.lose)}</dd>${i.how?`<dt>방법</dt><dd>${esc(i.how)}</dd>`:""}</dl>
