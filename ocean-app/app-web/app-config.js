@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────
 window.APP_CONFIG = {
   // RevenueCat 공개 API 키 (RevenueCat → Project → API keys). 공개 키라 저장소에 있어도 됨
-  rcAppleKey: "",          // "appl_..."
+  rcAppleKey: "appl_LMdebgPddqEAlioeleXcdnYrlOJ",  // 공개 키
   rcGoogleKey: "",         // "goog_..."
   // 시즌 이용권 상품 ID (App Store: 자동 갱신 안 되는 구독 / Google Play: 일회성 상품 — 같은 ID)
   productId: "ocean_season_pass",
