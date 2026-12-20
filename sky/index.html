@@ -30,13 +30,15 @@ img{max-width:100%}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="../common/firebase-config.js?v=1"></script>
 <script src="slb.js?v=62"></script>
-<script src="sui.js?v=62"></script>
+<script>window.RPASS_CFG={medalIn:['overlay'],barIn:'overlay',barWidthOf:'#rtabs'};</script>
+<script src="pass-ui.js?v=1"></script>
+<script src="sui.js?v=64"></script>
 <script>/* 점령전 지도 설정 (warmap.js) — 우주 전장. 세력 줄을 누르면 내 세력이 바뀐다 */
 window.WARMAP_CFG={kind:'sky',bg:'assets/war_bg.jpg?v=1',big:'assets/war_ship.png?v=1',base:30000,
   fmt:function(n){return LB.secSum(n)+'초'},
   mine:function(){var f=LB.facByKey(localStorage.getItem('tank_fac')||'solar');return f?f.id:3},
   onPick:function(k){var b=document.getElementById('flag-'+k);if(b)b.click()}};</script>
-<script src="warmap.js?v=1"></script>
+<script src="warmap.js?v=2"></script>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Orbitron:wght@500;800&family=Share+Tech+Mono&display=swap">
 <style>
@@ -340,6 +342,24 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important;font-size:0!important;
   z-index:2;-webkit-tap-highlight-color:transparent}
 #overlay.home.art #go:active,#overlay.home.art #mpB:active,#overlay.home.art #rankB:active{background:rgba(120,220,255,.25)!important}
+/* BUILD 64: 시즌 이용권 화면 — 오션럼블과 같은 구성 (pass-ui.js). 색만 우주 (남보라·네온) */
+:root{--rp-gold:#f0c25a;--rp-gold-hi:#ffd77a;--rp-gold-dim:#b58a2c;--rp-deep:#0c0726;--rp-font:'Black Han Sans',sans-serif;
+  --rp-medal-bg:radial-gradient(circle at 50% 38%,#5a3aa8,#1c1050 62%,#0a0624);--rp-badge:linear-gradient(#35e6ff,#0d8fd0);
+  --rp-bar-bg:linear-gradient(90deg,#120a36,#2c1c6a 50%,#120a36);--rp-plate:linear-gradient(#24165a,#0c0726);
+  --rp-card:linear-gradient(#1e1452,#07051a);--rp-li:rgba(34,230,255,.1);--rp-soft:#c9d8ff;--rp-dim:#8a8fb8;--rp-stat:#22e6ff;--rp-glow:#c77dff}
+#overlay .rp-medal{position:absolute!important;z-index:5!important}
+/* 시작 화면: START와 멀티플레이를 반씩 한 줄에 — 점령전 판 크기를 오션·탱크와 같게 (홍균님 12/20) */
+#overlay.home.hm #ovBtns #go,#overlay.home.hm #ovBtns #mpB{flex:1 1 0!important;width:auto!important;height:58px!important;min-height:0!important;padding:0 6px!important;line-height:1!important}
+#overlay.home.hm #ovBtns #go{font-size:22px!important;letter-spacing:.08em}
+/* 그림 버튼 자리 (3:1, 글자는 그림 안) — 그림이 오면 #go·#mpB 에 class="imgbtn" 만 붙이면 됨 */
+#overlay.home.hm #ovBtns .imgbtn{height:auto!important;aspect-ratio:3/1;font-size:0!important;color:transparent!important;text-shadow:none!important;background:url(assets/start_btn.png?v=1) center/contain no-repeat!important;filter:drop-shadow(0 3px 8px #000a)}
+#overlay.home.hm #ovBtns .imgbtn:active{transform:scale(.95)}
+#overlay.home.hm #ovBtns #go.imgbtn{animation:goldPulse 1.8s ease-in-out infinite}
+@keyframes goldPulse{0%,100%{filter:drop-shadow(0 3px 8px #000a) drop-shadow(0 0 8px #ffcb3b55)}50%{filter:drop-shadow(0 3px 8px #000a) drop-shadow(0 0 16px #ffcb3baa)}}
+#overlay.home.hm #ovBtns #mpB.imgbtn{background-image:url(assets/multi_btn.png?v=1)!important}
+#overlay.home.hm #ovBtns #mpB{font-size:17px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:url(assets/btn_off.png?v=44) center/100% 100% no-repeat!important;color:#ffe39a;text-shadow:0 2px 3px #000}
+#overlay.ov #gap{max-width:none;white-space:nowrap}
+#overlay:not(.hm):not(.ov) .rp-medal,#overlay:not(.hm) .rp-bar{display:none}
 /* BUILD 62: 시작·끝 화면을 오션럼블과 같은 구성으로 — 위에 타이틀, START, 3칸 게시판(점령전 지도 warmap.js) */
 #overlay{--iw:min(100vw,480px)}
 #overlay .sp,#overlay .credit{display:none}
@@ -417,7 +437,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <p id="facDesc" class="fd"></p>
     </div>
     <div id="res" hidden></div>
-    <div id="ovBtns"><button id="go" type="button">출격</button><button id="chg" type="button" hidden>세력 바꾸기</button><button id="homeB" type="button" hidden>처음으로</button></div>
+    <div id="ovBtns"><button id="go" class="imgbtn" type="button">출격</button><button id="mpB" class="imgbtn" type="button" aria-label="멀티플레이">멀티플레이</button><button id="chg" type="button" hidden>세력 바꾸기</button><button id="homeB" type="button" hidden>처음으로</button></div>
     <button id="rankProf" class="profline tap" type="button" style="display:none"></button>
     <div class="rtabs" id="rtabs">
       <div class="tabbar"><button type="button" class="on" data-tab="war">⚔️ 점령전</button><button type="button" data-tab="top">🏆 시즌 TOP 10</button><button type="button" data-tab="hall">👑 명예의 전당</button></div>
@@ -425,8 +445,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <div class="pane lbbox" data-pane="top"><div class="note">불러오는 중…</div></div>
       <div class="pane lbbox" data-pane="hall"></div>
     </div>
-    <button id="mpB" type="button">멀티플레이</button>
-    <button id="rankB" type="button" hidden>스코어보드</button>
+        <button id="rankB" type="button" hidden>스코어보드</button>
     <div class="credit">Made with AI</div>
   </div>
   <div id="board" hidden>
@@ -472,7 +491,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 <script>
 // 새 버전 확인: 브라우저(특히 카톡 안 브라우저)가 예전 페이지를 저장해 두고 보여주는 것을 막는다
-(function(){var VER='63';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+(function(){var VER='66';try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   t=(t||'').trim();if(t&&t!==VER&&location.search.indexOf('v='+t)<0){var q=new URLSearchParams(location.search);q.set('v',t);location.replace(location.pathname+'?'+q.toString())}}).catch(function(){})}catch(e){}})();
 (function(){
 const $=id=>document.getElementById(id);

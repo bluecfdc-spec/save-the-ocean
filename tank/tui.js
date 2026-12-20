@@ -7,7 +7,7 @@
 window.TR_RANK = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, t = LB.t, num = LB.num;
-  var PRICE = function () { return window.PASS ? PASS.price() : '₩1,900'; };
+  var PRICE = function () { return window.PASS ? PASS.price() : '₩3,900'; };
   var last = { score: 0, date: '', done: true }, toastT = 0;
   function toast(msg) { var el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2800); }
   var needLogin = function () { return !!(window.AUTH && AUTH.required() && !AUTH.user()); };
@@ -22,6 +22,7 @@ window.TR_RANK = (function () {
 
   // ───────── 끝 화면: 기록 올리기 ─────────
   function renderReg() {
+    if (window.RPASS) try { RPASS.render(); } catch (e) { }
     var p = LB.profile(), app = LB.canPost(), zero = !(last.score > 0);
     $('profLine').innerHTML = app ? profHtml(p) : '';
     $('profEdit').style.display = app && p ? '' : 'none';
@@ -68,16 +69,9 @@ window.TR_RANK = (function () {
       toast(ERR[r.reason] || '등록에 실패했어요. 잠시 후 다시 해 주세요.');
     });
   }
-  var PASS_ERR = { web: '앱에서만 살 수 있어요.', 'no-product': '스토어 상품을 불러오지 못했어요. 잠시 후 다시 해 주세요.', verify: '결제는 됐는데 확인이 늦어지고 있어요. 잠시 뒤 내 정보 → 구매 복원을 눌러 주세요.', login: '먼저 로그인해 주세요.', error: '결제가 완료되지 않았어요.' };
-  function buyPass(then) {
-    if (!window.PASS || !PASS.available()) { toast('앱에서만 구매할 수 있어요.'); return; }
-    $('regBtn').disabled = true; $('regBtn').textContent = '결제 중…';
-    PASS.buy().then(function (r) {
-      renderReg();
-      if (r.ok) { toast('🎫 이용권이 생겼어요! ' + LB.seasonInfo().end + '까지 무제한'); if (then) then(); }
-      else if (r.reason !== 'cancelled') toast(PASS_ERR[r.reason] || PASS_ERR.error);
-    });
-  }
+  // 결제는 오션럼블과 같은 결제 화면(pass-ui.js)에서 — 화면에서 구매가 끝나면 then 을 이어서 한다 (2026-12-20)
+  function buyPass(then) { if (window.RPASS) RPASS.open(then); else toast('앱에서만 구매할 수 있어요.'); }
+
   function afterLogin() {
     $('loginBtn').style.display = 'none'; $('regNote').textContent = '불러오는 중…';
     LB.loadAccount().then(function () { renderReg(); var p = LB.profile(); if (p && p.server) doSubmit(); else openProfile(doSubmit); });

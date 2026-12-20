@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* 시험판도 새 버전이 올라오면 저절로 새로 열기 */
-(function () { var BUILD = '189'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
+(function () { var BUILD = '191'; try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) { v = (v || '').trim(); if (v && v !== BUILD) { var u = new URL(location.href); if (u.searchParams.get('b') === v) return; u.searchParams.set('b', v); location.replace(u.toString()); } }).catch(function () { }); } catch (e) { } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,6 +159,18 @@
   #hudBtns button.off::after { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 3px; margin-top: -1.5px; background: #ff4a3a; border-radius: 2px; transform: rotate(-40deg); }
   #quitBtn { display: none; }
   body.playing #quitBtn { display: block; }
+  /* BUILD 190: 시즌 이용권 화면 — 오션럼블과 같은 구성 (pass-ui.js). 색만 탱크 (흙·금) */
+  :root { --rp-gold: #d6aa46; --rp-gold-hi: #ffd451; --rp-gold-dim: #8a6a2c; --rp-deep: #1a1206; --rp-font: 'Black Han Sans', sans-serif;
+    --rp-medal-bg: radial-gradient(circle at 50% 38%, #6a5434, #2c2012 62%, #160f07); --rp-badge: linear-gradient(#9be37a, #3f8a24);
+    --rp-bar-bg: linear-gradient(90deg, #241a0c, #4a3818 50%, #241a0c); --rp-plate: linear-gradient(#3a2c14, #1a1206);
+    --rp-card: linear-gradient(160deg, #3a2f1a, #15110a); --rp-li: rgba(255,212,81,.1); --rp-soft: #cfc6ab; --rp-dim: #9a8f78; --rp-stat: #9be37a; --rp-glow: #ff9a1f; }
+  body.ingame .rp-medal { display: none; }
+  /* 그림 시작 버튼 자리 (오션 start_btn.png 처럼 3:1, 글자는 그림 안) — 그림이 오면 #go 에 class="imgbtn" 만 붙이면 됨 */
+  #title .btn.go.imgbtn { width: min(88%, 380px); aspect-ratio: 3 / 1; padding: 0; border: 0; border-image: none; background: url(assets/v2/start_btn.png?v=1) center / contain no-repeat; font-size: 0; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 14px #ffcb3b77); animation: goldPulse 1.8s ease-in-out infinite; }
+  #title .btn.go.imgbtn:active { transform: scale(.95); }
+  @keyframes goldPulse { 0%, 100% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 10px #ffcb3b55); } 50% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 20px #ffcb3baa); } }
+  @media (prefers-reduced-motion: reduce) { #title .btn.go.imgbtn { animation: none; } }
+  #title .rp-bar { margin-top: 2px; }
   #quitBtn.armed { background: #c0392b; border-color: #ffb3a8; box-shadow: 0 0 12px #ff5a4a; opacity: 1; }
 </style>
 </head>
@@ -168,7 +180,7 @@
 
 <div id="title" class="ov">
   <div class="sp"></div>
-  <button id="go" class="btn go">출격!</button>
+  <button id="go" class="btn go imgbtn" aria-label="출격">출격!</button>
   <button id="rankProf" class="profline tap" style="display:none"></button>
   <div class="rtabs" id="tabsStart">
     <div class="tabbar"><button type="button" class="on" data-tab="war">⚔️ 점령전</button><button type="button" data-tab="top">🏆 시즌 TOP 10</button><button type="button" data-tab="hall">👑 명예의 전당</button></div>
@@ -226,7 +238,9 @@ window.WARMAP_CFG = { kind: 'land', bg: 'assets/v2/war_bg.jpg?v=1', big: 'assets
   fmt: function (n) { return LB.num(n) + '점'; },
   mine: function () { var f = LB.facByKey(localStorage.getItem('tank_fac') || 'solar'); return f ? f.id : 3; },
   onPick: function (k) { var b = document.querySelector('.fac[data-f="' + k + '"]'); if (b) b.click(); } };</script>
-<script src="warmap.js?v=1"></script>
-<script src="tui.js?v=3"></script>
+<script src="warmap.js?v=2"></script>
+<script>window.RPASS_CFG = { medalIn: ['title', 'end'], barIn: 'title', barWidthOf: '#tabsStart' };</script>
+<script src="pass-ui.js?v=1"></script>
+<script src="tui.js?v=4"></script>
 </body>
 </html>
