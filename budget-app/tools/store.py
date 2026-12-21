@@ -8,10 +8,11 @@
 import hashlib, json, os, pathlib, sys, time
 import jwt, requests
 
-BUNDLE = 'com.divinegenesis.creambudget'
+OCEAN = os.environ.get('APP') == 'ocean'
+BUNDLE = 'com.divinegenesis.oceanrumble' if OCEAN else 'com.divinegenesis.creambudget'
 KEY_ID, ISSUER = os.environ['ASC_KEY_ID'], os.environ['ASC_ISSUER_ID']
 P8 = open(os.environ['KEY_PATH']).read()
-MODE = os.environ.get('MODE', 'status')
+MODE = 'status' if os.environ.get('APP') == 'ocean' else os.environ.get('MODE', 'status')
 API = 'https://api.appstoreconnect.apple.com'
 HERE = pathlib.Path(__file__).resolve().parent.parent / 'store'
 
@@ -69,7 +70,10 @@ def status():
     c, av = soft('GET', '/v2/appAvailabilities/%s' % AID)
     print('[판매지역]', c, (av.get('data') or {}).get('attributes') if c < 300 else '')
     c, sub = soft('GET', '/v1/apps/%s/reviewSubmissions' % AID, params={'limit': 5})
-    for s in (sub.get('data') or []): print('[제출]', s['attributes'].get('state'), s['attributes'].get('submittedDate'), s['id'])
+    for s in (sub.get('data') or []):
+        print('[제출]', s['attributes'].get('state'), s['attributes'].get('submittedDate'), s['id'])
+        c2, it = soft('GET', '/v1/reviewSubmissions/%s/items' % s['id'])
+        for x in (it.get('data') or []): print('   항목:', x['attributes'].get('state'), list(k for k, v in x['relationships'].items() if (v.get('data') if isinstance(v, dict) else None)))
     print('[콘텐츠권리]', a.get('contentRightsDeclaration'))
 
 
