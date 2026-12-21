@@ -192,7 +192,29 @@ def review():
     if c >= 300: j = {'errors': [{'detail': e.get('detail'), 'pointer': (e.get('source') or {}).get('pointer')} for e in j.get('errors', [])]}
     step('심사 정보', c, j)
 
+def submit():
+    v = first_version(); VID = v['id']
+    c, subs = soft('GET', '/v1/apps/%s/reviewSubmissions' % AID, params={'filter[state]': 'READY_FOR_REVIEW,UNRESOLVED_ISSUES', 'filter[platform]': 'IOS'})
+    if subs.get('data'): SID = subs['data'][0]['id']
+    else:
+        c, j = soft('POST', '/v1/reviewSubmissions', json={'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': AID}}}}})
+        if not step('제출 묶음 만들기', c, j): sys.exit(1)
+        SID = j['data']['id']
+    c, items = soft('GET', '/v1/reviewSubmissions/%s/items' % SID)
+    if not (items.get('data') or []):
+        c, j = soft('POST', '/v1/reviewSubmissionItems', json={'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': SID}}, 'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': VID}}}}})
+        if c >= 300:
+            for e in j.get('errors', []): print('[막힘]', e.get('code'), '|', e.get('detail'), '|', json.dumps((e.get('meta') or {}), ensure_ascii=False)[:600])
+            print('::error::[제출못함] 버전을 제출 묶음에 넣지 못했습니다'); sys.exit(1)
+        print('[완료] 버전 넣기')
+    c, j = soft('PATCH', '/v1/reviewSubmissions/%s' % SID, json={'data': {'type': 'reviewSubmissions', 'id': SID, 'attributes': {'submitted': True}}})
+    if c >= 300:
+        for e in j.get('errors', []): print('[막힘]', e.get('code'), '|', e.get('detail'), '|', json.dumps((e.get('meta') or {}), ensure_ascii=False)[:600])
+        print('::error::[제출못함]'); sys.exit(1)
+    print('[완료] 심사 제출 — 상태:', j['data']['attributes'].get('state'))
+
 if MODE == 'status': status()
+elif MODE == 'submit': submit()
 elif MODE == 'review': review()
 elif MODE == 'prepare': prepare()
 
