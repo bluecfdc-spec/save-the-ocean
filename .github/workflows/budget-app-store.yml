@@ -5,7 +5,8 @@ name: budget-app-store
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: 'status / prepare / submit', default: 'status', required: true }
+      mode: { description: 'status / prepare / review / submit', default: 'status', required: true }
+      phone: { description: '심사 연락 전화번호 (review 때만)', required: false }
 
 concurrency: { group: budget-app-store, cancel-in-progress: false }
 

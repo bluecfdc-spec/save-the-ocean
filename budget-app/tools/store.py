@@ -156,6 +156,43 @@ def prepare():
             'included': [{'type': 'territoryAvailabilities', 'id': '${%s}' % t, 'attributes': {'available': t == 'KOR'}, 'relationships': {'territory': {'data': {'type': 'territories', 'id': t}}}} for t in ts]}); step('판매 지역 한국', c, j)
     status()
 
+
+def review():
+    """심사 정보: 체험 계정(Firebase)을 만들거나 비밀번호를 새로 정하고, 애플 심사 칸에만 적는다. 비밀번호·전화번호는 기록에 찍지 않는다."""
+    import re, secrets as sec
+    M = json.loads((HERE / 'meta.json').read_text())
+    ev = json.load(open(os.environ['GITHUB_EVENT_PATH'])); phone = ((ev.get('inputs') or {}).get('phone') or '').strip()
+    if phone: print('::add-mask::' + phone)
+    sa = json.loads(os.environ.get('FIREBASE_SA') or '{}')
+    cfg = (HERE.parent.parent / 'firebase-config.js').read_text()
+    pid = re.search(r'projectId\s*:\s*["\']([^"\']+)', cfg).group(1); akey = re.search(r'apiKey\s*:\s*["\']([^"\']+)', cfg).group(1)
+    if sa.get('project_id') != pid: print('::error::[서버열쇠] FIREBASE_SA 프로젝트가 가계부 Firebase 와 다릅니다'); sys.exit(1)
+    now = int(time.time())
+    assertion = jwt.encode({'iss': sa['client_email'], 'scope': 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform', 'aud': sa['token_uri'], 'iat': now, 'exp': now + 600}, sa['private_key'], algorithm='RS256')
+    tok = requests.post(sa['token_uri'], data={'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion': assertion}, timeout=60).json().get('access_token')
+    if not tok: print('::error::[서버열쇠] 구글 토큰을 받지 못했습니다'); sys.exit(1)
+    H = {'Authorization': 'Bearer ' + tok}; IT = 'https://identitytoolkit.googleapis.com/v1/projects/%s/accounts' % pid
+    pw = 'Cb-' + sec.token_urlsafe(15); print('::add-mask::' + pw)
+    found = (requests.post(IT + ':lookup', headers=H, json={'email': [M['demoEmail']]}, timeout=60).json().get('users') or [])
+    if found: r = requests.post(IT + ':update', headers=H, json={'localId': found[0]['localId'], 'password': pw, 'emailVerified': True}, timeout=60)
+    else: r = requests.post(IT, headers=H, json={'email': M['demoEmail'], 'password': pw, 'emailVerified': True}, timeout=60)
+    print('[%s] 체험 계정 %s' % ('완료' if r.status_code < 300 else '실패', '비밀번호 새로 정함' if found else '새로 만듦') + ('' if r.status_code < 300 else ' %s %s' % (r.status_code, r.text[:300])))
+    if r.status_code >= 300: sys.exit(1)
+    t = requests.post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + akey, json={'email': M['demoEmail'], 'password': pw, 'returnSecureToken': True}, headers={'Referer': 'https://bluecfdc-spec.github.io/'}, timeout=60)
+    print('[%s] 체험 계정 로그인 시험 %s' % ('완료' if t.status_code < 300 else '실패', '' if t.status_code < 300 else t.text[:200]))
+    v = first_version(); VID = v['id']
+    attrs = {'contactFirstName': M['contact']['firstName'], 'contactLastName': M['contact']['lastName'], 'contactEmail': M['contact']['email'],
+             'demoAccountRequired': True, 'demoAccountName': M['demoEmail'], 'demoAccountPassword': pw, 'notes': M['notes']}
+    if phone: attrs['contactPhone'] = phone
+    c, rd = soft('GET', '/v1/appStoreVersions/%s/appStoreReviewDetail' % VID)
+    if c < 300 and rd.get('data'):
+        c, j = soft('PATCH', '/v1/appStoreReviewDetails/%s' % rd['data']['id'], json={'data': {'type': 'appStoreReviewDetails', 'id': rd['data']['id'], 'attributes': attrs}})
+    else:
+        c, j = soft('POST', '/v1/appStoreReviewDetails', json={'data': {'type': 'appStoreReviewDetails', 'attributes': attrs, 'relationships': {'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': VID}}}}})
+    if c >= 300: j = {'errors': [{'detail': e.get('detail'), 'pointer': (e.get('source') or {}).get('pointer')} for e in j.get('errors', [])]}
+    step('심사 정보', c, j)
+
 if MODE == 'status': status()
+elif MODE == 'review': review()
 elif MODE == 'prepare': prepare()
 
