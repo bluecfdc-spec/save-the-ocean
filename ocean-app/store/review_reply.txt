@@ -1,0 +1,27 @@
+Hello, thank you for reviewing Ocean Rumble. The app is complete and ready for review. Here is the requested information. A screen recording made on a physical iPhone is attached.
+
+1. Screen recording
+Attached. It starts from launching the app and shows: choosing a faction, playing a round, the game-over screen, Sign in with Apple, choosing a nickname and flag, posting a score, the leaderboard, the Season Pass purchase screen, and account deletion (Profile > Delete account).
+
+2. Purpose and target audience
+Ocean Rumble is a casual arcade game for general players (rated 12+). The player steers a destroyer left and right and drops depth charges to sink enemy submarines. Each score also counts toward one of three factions (Surge, Gale, Solar) on a seasonal leaderboard. Its value is entertainment: short play sessions with a shared seasonal competition.
+
+3. How to access the main features
+No account or setup is needed to play. Launch the app, pick a faction and tap Start. Sign-in is only needed to post a score to the leaderboard, and uses Sign in with Apple, so no demo account is required. After game over, tap the post button, sign in with Apple, choose a nickname (2-8 characters) and a flag, and the score is posted. The leaderboard shows the faction war, the season TOP 10 and the hall of fame. Account deletion: Profile > Delete account (deletes the sign-in account, nickname and season records immediately).
+
+4. External services
+- Firebase Authentication (Sign in with Apple), Cloud Firestore and Cloud Functions by Google: accounts, leaderboard, purchase records.
+- RevenueCat: validates the In-App Purchase receipt.
+- Apple In-App Purchase (StoreKit).
+No advertising SDKs, no analytics or tracking SDKs, and no AI services are used.
+
+5. Regional differences
+None. The app works the same in all regions. The interface is available in Korean, English and Japanese.
+
+6. Regulated industry / third-party material
+Not applicable. The app is not in a regulated industry. All artwork, music and sound effects were created by us for this game, and no third-party protected material is included.
+
+7. In-App Purchase
+One product: "Season Pass" (ocean_season_pass, non-renewing subscription, KRW 3,900). Playing the game is free and unlimited. Posting scores to the leaderboard is free 3 times per season; the Season Pass allows unlimited leaderboard posts until the current season ends (Season 1 ends 2027-03-31). It does not unlock or change gameplay, and it does not renew automatically.
+
+User-generated content: the only user-entered content is a nickname (2-8 characters) shown on the leaderboard. There is no chat, messaging or media upload. Nicknames are checked against a profanity and impersonation filter and must be unique. Inappropriate nicknames can be reported to bluecfdc@gmail.com and are removed.

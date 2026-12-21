@@ -12,7 +12,8 @@ OCEAN = os.environ.get('APP') == 'ocean'
 BUNDLE = 'com.divinegenesis.oceanrumble' if OCEAN else 'com.divinegenesis.creambudget'
 KEY_ID, ISSUER = os.environ['ASC_KEY_ID'], os.environ['ASC_ISSUER_ID']
 P8 = open(os.environ['KEY_PATH']).read()
-MODE = 'status' if os.environ.get('APP') == 'ocean' else os.environ.get('MODE', 'status')
+MODE = os.environ.get('MODE', 'status')
+if os.environ.get('APP') == 'ocean' and MODE not in ('status', 'notes'): MODE = 'status'
 API = 'https://api.appstoreconnect.apple.com'
 HERE = pathlib.Path(__file__).resolve().parent.parent / 'store'
 
@@ -217,7 +218,21 @@ def submit():
         print('::error::[제출못함]'); sys.exit(1)
     print('[완료] 심사 제출 — 상태:', j['data']['attributes'].get('state'))
 
-if MODE == 'status': status()
+def notes():
+    """오션럼블: 애플이 물은 정보를 심사 메모(Notes)에도 넣는다."""
+    txt = (HERE.parent.parent / 'ocean-app' / 'store' / 'review_reply.txt').read_text()
+    txt = txt.split('1. Screen recording')[0].replace('A screen recording made on a physical iPhone is attached.', '').strip() + '\n\n' + '2. Purpose' + txt.split('2. Purpose', 1)[1]
+    vs = call('GET', '/v1/apps/%s/appStoreVersions' % AID, params={'limit': 5})['data']
+    c, rd = soft('GET', '/v1/appStoreVersions/%s/appStoreReviewDetail' % vs[0]['id'])
+    if c >= 300 or not rd.get('data'): print('[실패] 심사 정보 없음', c); sys.exit(1)
+    old = rd['data']['attributes'].get('notes') or ''
+    new = txt if txt[:60] in old else (old.strip() + '\n\n---\n' + txt).strip()
+    print('[메모] 기존 %d자 → 새 %d자' % (len(old), len(new)))
+    c, j = soft('PATCH', '/v1/appStoreReviewDetails/%s' % rd['data']['id'], json={'data': {'type': 'appStoreReviewDetails', 'id': rd['data']['id'], 'attributes': {'notes': new[:4000]}}})
+    step('심사 메모 넣기', c, {'errors': [e.get('detail') for e in j.get('errors', [])]} if c >= 300 else {})
+
+if MODE == 'notes' and OCEAN: notes()
+elif MODE == 'status': status()
 elif MODE == 'submit': submit()
 elif MODE == 'review': review()
 elif MODE == 'prepare': prepare()
