@@ -73,7 +73,7 @@ def status():
     for s in (sub.get('data') or []):
         print('[제출]', s['attributes'].get('state'), s['attributes'].get('submittedDate'), s['id'])
         c2, it = soft('GET', '/v1/reviewSubmissions/%s/items' % s['id'])
-        for x in (it.get('data') or []): print('   항목:', x['attributes'].get('state'), list(k for k, v in x['relationships'].items() if (v.get('data') if isinstance(v, dict) else None)))
+        for x in (it.get('data') or []): print('   항목:', x['attributes'].get('state'), x.get('id'))
     print('[콘텐츠권리]', a.get('contentRightsDeclaration'))
 
 
