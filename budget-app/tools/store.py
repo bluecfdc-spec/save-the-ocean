@@ -13,7 +13,7 @@ BUNDLE = 'com.divinegenesis.oceanrumble' if OCEAN else 'com.divinegenesis.creamb
 KEY_ID, ISSUER = os.environ['ASC_KEY_ID'], os.environ['ASC_ISSUER_ID']
 P8 = open(os.environ['KEY_PATH']).read()
 MODE = os.environ.get('MODE', 'status')
-if os.environ.get('APP') == 'ocean' and MODE not in ('status', 'notes'): MODE = 'status'
+if os.environ.get('APP') == 'ocean' and MODE not in ('status', 'notes', 'submit'): MODE = 'status'
 API = 'https://api.appstoreconnect.apple.com'
 HERE = pathlib.Path(__file__).resolve().parent.parent / 'store'
 
@@ -212,6 +212,10 @@ def submit():
             for e in j.get('errors', []): print('[막힘]', e.get('code'), '|', e.get('detail'), '|', json.dumps((e.get('meta') or {}), ensure_ascii=False)[:600])
             print('::error::[제출못함] 버전을 제출 묶음에 넣지 못했습니다'); sys.exit(1)
         print('[완료] 버전 넣기')
+    for x in (items.get('data') or []):  # 거절된 항목은 '해결함' 표시를 해야 다시 제출된다
+        if x['attributes'].get('state') == 'REJECTED':
+            c, j = soft('PATCH', '/v1/reviewSubmissionItems/%s' % x['id'], json={'data': {'type': 'reviewSubmissionItems', 'id': x['id'], 'attributes': {'resolved': True}}})
+            print('[항목 해결 표시]', c, [e.get('detail') for e in j.get('errors', [])] if c >= 300 else j['data']['attributes'].get('state'))
     c, j = soft('PATCH', '/v1/reviewSubmissions/%s' % SID, json={'data': {'type': 'reviewSubmissions', 'id': SID, 'attributes': {'submitted': True}}})
     if c >= 300:
         for e in j.get('errors', []): print('[막힘]', e.get('code'), '|', e.get('detail'), '|', json.dumps((e.get('meta') or {}), ensure_ascii=False)[:600])
