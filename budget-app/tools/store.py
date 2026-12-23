@@ -198,7 +198,7 @@ def review():
     step('심사 정보', c, j)
 
 def submit():
-    v = first_version(); VID = v['id']
+    VID = None  # 묶음이 비어 있을 때만 버전을 찾는다 (다시 제출할 때는 버전이 이미 들어 있음)
     c, subs = soft('GET', '/v1/apps/%s/reviewSubmissions' % AID, params={'filter[state]': 'READY_FOR_REVIEW,UNRESOLVED_ISSUES', 'filter[platform]': 'IOS'})
     if subs.get('data'): SID = subs['data'][0]['id']
     else:
@@ -207,6 +207,7 @@ def submit():
         SID = j['data']['id']
     c, items = soft('GET', '/v1/reviewSubmissions/%s/items' % SID)
     if not (items.get('data') or []):
+        VID = first_version()['id']
         c, j = soft('POST', '/v1/reviewSubmissionItems', json={'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': SID}}, 'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': VID}}}}})
         if c >= 300:
             for e in j.get('errors', []): print('[막힘]', e.get('code'), '|', e.get('detail'), '|', json.dumps((e.get('meta') or {}), ensure_ascii=False)[:600])
