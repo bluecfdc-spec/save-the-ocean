@@ -232,7 +232,7 @@ const FILL_CODES=["할부","대출","시뇽 비상자금","야근 보너스","�
       const asOf=m.asOf||t,total=dayDiff(m.start,m.end)+1,elapsed=Math.min(total,Math.max(1,dayDiff(m.start,asOf)+1)),left=Math.max(0,total-elapsed),remain=bud-spent;
       return {left:remain,pct:bud?Math.round(spent/bud*100):0,today:left&&remain>0?Math.floor(remain/left/100)*100:0,days:left,net:rec+carry-spent}};
     const L=W("living"),A=W("allowance"),ym=nowYm();
-    const sl=smsLive(),fold=smsFold();return {asOf:m.asOf||t,period:md(m.start)+"~"+md(m.end),end:m.end,fold,through:sl.reduce((n,x)=>Math.max(n,Number(x.at)),fold),tails:(DATA.sms&&DATA.sms.tails)||{},daysLeft:L.days,living:{left:L.left,pct:L.pct,today:L.today},allowance:{left:A.left,pct:A.pct,today:A.today},
+    const sl=smsLive(),fold=smsFold();return {asOf:m.asOf||t,period:md(m.start)+"~"+md(m.end),end:m.end,fold,/* +1: 서버의 at 은 소수점이 잘려 폰 시각보다 살짝 이르다 → 같은 문자를 위젯이 두 번 빼지 않게 */ through:sl.reduce((n,x)=>Math.max(n,Number(x.at)+1),fold),tails:(DATA.sms&&DATA.sms.tails)||{},daysLeft:L.days,living:{left:L.left,pct:L.pct,today:L.today},allowance:{left:A.left,pct:A.pct,today:A.today},
       cardNext:cardMonthSum(ym),cardMonth:Number(ym.slice(5)),total:L.net+A.net};
   }
   function publishSummary(){

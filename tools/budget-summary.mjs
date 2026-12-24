@@ -48,6 +48,6 @@ export function summarize(data, docs, today) {
   const ym = today.slice(0, 7);
   const cardNext = names.reduce((n, c) => { const a = (CACC[ym] || {})[c] || {}; return n + (Number(a.base) || 0) + tx.filter(t => t.card === c).map(t => part(t, ym)).filter(x => x && x.at > (Number(a.since) || 0)).reduce((k, x) => k + x.amount, 0); }, 0);
   const L = W('living'), A = W('allowance');
-  return { asOf: m.asOf || today, period: md(m.start) + '~' + md(m.end), end: m.end, fold, through: sms.reduce((n, x) => Math.max(n, Number(x.at)), fold), tails, daysLeft: L.days, living: { left: L.left, pct: L.pct, today: L.today }, allowance: { left: A.left, pct: A.pct, today: A.today },
+  return { asOf: m.asOf || today, period: md(m.start) + '~' + md(m.end), end: m.end, fold, /* +1: 서버의 at 은 소수점이 잘려 폰 시각보다 살짝 이르다 → 같은 문자를 위젯이 두 번 빼지 않게 */ through: sms.reduce((n, x) => Math.max(n, Number(x.at) + 1), fold), tails, daysLeft: L.days, living: { left: L.left, pct: L.pct, today: L.today }, allowance: { left: A.left, pct: A.pct, today: A.today },
     cardNext, cardMonth: Number(ym.slice(5)), total: L.net + A.net };
 }
