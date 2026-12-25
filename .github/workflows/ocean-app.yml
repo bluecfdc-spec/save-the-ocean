@@ -111,7 +111,7 @@ jobs:
 
   ios-testflight:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'testflight'
-    runs-on: macos-latest
+    runs-on: macos-26-intel   # macos-latest(arm64)가 자리가 없어 취소되는 일이 잦아 다른 줄을 씀 (Xcode 버전 같음)
     timeout-minutes: 45
     defaults: { run: { working-directory: ocean-app } }
     env:
