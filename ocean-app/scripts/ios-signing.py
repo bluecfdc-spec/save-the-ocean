@@ -40,7 +40,14 @@ fernet = Fernet(base64.urlsafe_b64encode(hashlib.sha256(b'sto-ios-signing|' + P8
 
 # ---- 번들 ID / 팀 ID ----
 bids = [b for b in call('GET', '/bundleIds', params={'filter[identifier]': BUNDLE})['data'] if b['attributes']['identifier'] == BUNDLE]
-if not bids: fail('번들 ID %s 가 개발자 계정에 없습니다' % BUNDLE)
+if not bids:  # 없으면 만든다 (+ 애플로 로그인 기능 켜기)
+    b = call('POST', '/bundleIds', json={'data': {'type': 'bundleIds', 'attributes': {'identifier': BUNDLE, 'name': 'Ocean Rumble', 'platform': 'IOS'}}})['data']
+    rc = requests.post(API + '/bundleIdCapabilities', headers={'Authorization': 'Bearer ' + token()}, timeout=60, json={'data': {'type': 'bundleIdCapabilities',
+        'attributes': {'capabilityType': 'APPLE_ID_AUTH', 'settings': [{'key': 'APPLE_ID_AUTH_APP_CONSENT', 'options': [{'key': 'PRIMARY_APP_CONSENT'}]}]},
+        'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': b['id']}}}}})
+    if rc.status_code >= 300: print('::warning::애플로 로그인 기능 켜기 실패 — 개발자 사이트에서 직접 체크 필요:', rc.text[:300])
+    print('번들 ID 새로 만듦:', BUNDLE)
+    bids = [b]
 bundle_id, team = bids[0]['id'], bids[0]['attributes']['seedId']
 
 # ---- 1) 배포 인증서 ----

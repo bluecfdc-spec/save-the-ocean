@@ -25,6 +25,8 @@ platforms:
             - UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
             - UIStatusBarStyle: UIStatusBarStyleLightContent
             - UIViewControllerBasedStatusBarAppearance: true
+            - CFBundleURLTypes:
+                - CFBundleURLSchemes: [com.googleusercontent.apps.1047701817156-95qdrpeuqbk71oes67u13prtn019636m]
         entitlements:
           - com.apple.developer.applesignin: [Default]
 
