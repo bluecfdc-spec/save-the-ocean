@@ -408,6 +408,7 @@
 
   // ── 시즌제·닉네임·이용권 (2026-12-07) ──
   Object.assign(DICT.ko, {
+    'sb.tab': '🏆 순위', 'sb.hall': '시즌별 1등', 'sb.hallFirst': '시즌 {n} 진행 중 — {d}에 끝나면 첫 1등이 기록돼요', 'sb.b2': '순위판에 바로 반영', 'sb.until': '{d}까지', 'sb.demo': '예시 점수예요', 'sb.rank': '{n}등', 'sb.you': '나', 'sb.pending': '등록 전', 'sb.none': '한 판 하면 내 등수가 여기 나와요',
     'tab.top': '🏆 시즌 TOP 10',
     'war.title': '시즌 {n} 점령전 · {a} ~ {b}',
     'lb.seasonHead': '시즌 {n} · {a} ~ {b}',
@@ -438,6 +439,7 @@
     'toast.denied': '서버가 기록을 받지 않았어요. 잠시 후 다시 해 주세요.', 'toast.offline': '인터넷 연결을 확인하고 다시 해 주세요.', 'toast.max': '점수가 너무 커서 올릴 수 없어요.'
   });
   Object.assign(DICT.en, {
+    'sb.tab': '🏆 Ranking', 'sb.hall': 'Season champions', 'sb.hallFirst': 'Season {n} in progress — the first champion is recorded after {d}', 'sb.b2': 'On the ranking right away', 'sb.until': 'until {d}', 'sb.demo': 'sample scores', 'sb.rank': '#{n}', 'sb.you': 'You', 'sb.pending': 'not posted', 'sb.none': 'Play a game to see your rank here',
     'tab.top': '🏆 Season TOP 10',
     'war.title': 'Season {n} War · {a} – {b}',
     'lb.seasonHead': 'Season {n} · {a} – {b}',
@@ -468,6 +470,7 @@
     'toast.denied': 'The server didn\'t accept it. Try again shortly.', 'toast.offline': 'Check your connection and try again.', 'toast.max': 'Score too large to post.'
   });
   Object.assign(DICT.ja, {
+    'sb.tab': '🏆 ランキング', 'sb.hall': 'シーズン1位', 'sb.hallFirst': 'シーズン{n}進行中 — {d} の終了後に最初の1位が記録されます', 'sb.b2': 'ランキングにすぐ反映', 'sb.until': '{d}まで', 'sb.demo': 'サンプルのスコア', 'sb.rank': '{n}位', 'sb.you': '自分', 'sb.pending': '未登録', 'sb.none': '1回遊ぶと順位がここに出ます',
     'tab.top': '🏆 シーズン TOP 10',
     'war.title': 'シーズン{n} 争奪戦 · {a}〜{b}',
     'lb.seasonHead': 'シーズン{n} · {a}〜{b}',
