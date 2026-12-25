@@ -341,12 +341,26 @@
     const mine = me
       ? '<span class="sb-mt">' + t('lb.me.best') + (me.pending ? '<small>' + t('sb.pending') + '</small>' : '') + '</span><span class="sb-ms">' + t('lb.pts', { n: I18N.num(me.score) }) + '</span><b class="sb-mr">' + (me.rank ? t('sb.rank', { n: I18N.num(me.rank) }) : '–') + '</b>'
       : '<span class="sb-mt none">' + t('sb.none') + '</span>';
-    el.innerHTML = '<div class="sb-head"><b>' + t('sb.title', { n: s.n }) + '</b><span>' + (LB.demo ? t('sb.demo') : t('sb.until', { d: s.end.slice(5) })) + '</span></div>' + list + '<div class="sb-me">' + mine + '</div>';
+    el.innerHTML = '<div class="sb-head"><b>' + t('lb.season', { n: s.n }) + '</b><span>' + (LB.demo ? t('sb.demo') : t('sb.until', { d: s.end.slice(5) })) + '</span></div>' + list + '<div class="sb-me">' + mine + '</div>';
     fitSimple(el);
+  }
+  // 명예의 전당: 끝난 시즌마다 1등 한 명 (세력 상관없이)
+  async function renderSimpleHall(el) {
+    const cur = SEASON(), head = '<div class="sb-head"><b>' + t('sb.hall') + '</b></div>';
+    el.innerHTML = head + '<div class="note sb-note">' + t('loading') + '</div>';
+    const list = await LB.hall();
+    if (!list.length) { el.innerHTML = head + '<div class="note sb-note">' + t('sb.hallFirst', { n: cur.n, d: cur.end }) + '</div>'; return; }
+    el.innerHTML = head + '<ul class="sb-list sb-hall">' + list.map(h => '<li class="r1"><span class="sb-n">S' + h.n + '</span><span class="sb-f">' + (h.top && window.WAR ? WAR.flagEmoji(h.top.flag) : '') + '</span><span class="sb-name">' + (h.top ? '👑 ' + LB.escape(h.top.name) : h.fail ? t('lb.fail') : t('lb.season.none')) + '</span><span class="sb-s">' + (h.top ? I18N.num(h.top.score) : '') + '</span><span class="sb-d"></span></li>').join('') + '</ul>';
   }
   function fitSimple(el) { const ul = el.querySelector('.sb-list'); if (ul && ul.clientHeight) ul.style.setProperty('--rh', ul.clientHeight / 10 + 'px'); }
   if (LB.simple) {
     document.body.classList.add('simple-board');
+    // 칸은 두 개: 순위(처음에 열림) · 명예의 전당
+    document.querySelectorAll('.tabs').forEach(tb => {
+      tb.querySelectorAll('.tabbar button').forEach(b => { b.classList.toggle('on', b.dataset.tab === 'top'); if (b.dataset.tab === 'top') { b.setAttribute('data-i18n', 'sb.tab'); b.textContent = t('sb.tab'); } });
+      tb.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === 'top'));
+    });
+    document.querySelectorAll('[data-i18n="pb.b2"]').forEach(e => { e.setAttribute('data-i18n', 'sb.b2'); e.textContent = t('sb.b2'); });
     if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => fitSimple(e.target))); ['top3', 'top10'].forEach(id => ro.observe(document.getElementById(id))); }
   }
 
@@ -372,7 +386,7 @@
 
   // 명예의 전당: 시즌별 개인 1등 + 점령전 1등 세력
   LB.renderSeasons = async function (el) {
-    if (LB.simple) return;
+    if (LB.simple) return renderSimpleHall(el);
     el.innerHTML = '<div class="note">' + t('loading') + '</div>';
     const list = await LB.hall(), cur = SEASON();
     if (!list.length) { el.innerHTML = '<div class="hall-h">' + t('hall.title') + '</div><div class="note">' + t('hall.first', { n: cur.n, d: cur.end }) + '</div>'; return; }

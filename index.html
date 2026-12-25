@@ -439,9 +439,13 @@
   @keyframes goldPulse { 0%, 100% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 10px #ffcb3b55) brightness(1); } 50% { filter: drop-shadow(0 4px 10px #000a) drop-shadow(0 0 20px #ffcb3bcc) brightness(1.12); } }
   @supports not (aspect-ratio: 1 / 1) { .start-btn { height: calc(min(88vw, 380px) / 3); } }
   @media (prefers-reduced-motion: reduce) { .start-btn { animation: none; } }
-  /* ---------- 한 줄 순위판 (2026-12-25 지침 15): 탭·점령전 없이 1등부터 쭉 + 맨 아래 내 등수 ---------- */
-  .simple-board .tabbar, .simple-board .pane { display: none; }
-  .simple-board #top3, .simple-board #top10 { display: flex; justify-content: flex-start; padding: 0; }
+  /* ---------- 한 줄 순위판 (2026-12-25 지침 15): 점령전 없이 순위·명예의 전당 두 칸, 1등부터 쭉 + 맨 아래 내 등수 ---------- */
+  .simple-board .tabbar button[data-tab="war"], .simple-board [data-pane="war"] { display: none; }
+  .simple-board .pane { justify-content: flex-start; padding: 0; }
+  .simple-board .hall-pane { overflow: hidden; }
+  .simple-board .tabbar { border-bottom-color: #ffd77a; }
+  .simple-board .tabbar button { --c: #ffd24a; font-size: clamp(13px, calc(var(--app-w) * 0.038), 16px); padding: 6px 2px 5px; }
+  .simple-board .tabbar button.on { padding-top: 8px; }
   .simple-board .tabs { border-color: #ffd77a; background: rgba(4, 16, 32, .92); }
   .sb-head { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: space-between; padding: 6px 12px 5px; border-bottom: 1px solid rgba(255,215,122,.45); font-family: system-ui, sans-serif; }
   .sb-head b { font-size: 15px; color: #ffd77a; } .sb-head span { font-size: 12px; color: #a9c3da; }
@@ -456,7 +460,8 @@
   .sb-d { font-size: .72em; color: #8fa9c2; text-align: right; }
   .sb-list .empty { color: #5d7690; }
   .sb-list li.me { background: rgba(53,199,255,.28) !important; }
-  .sb-note { margin: auto 0; text-align: center; }
+  .sb-hall { flex: 0 1 auto; } .sb-hall li { flex: 0 0 40px; grid-template-columns: 2.2em 1.5em minmax(0, 1fr) auto; font-size: 15px; } .sb-hall .sb-d { display: none; }
+  .sb-note { margin: auto 0; padding: 0 12px; text-align: center; font-size: 14px; }
   .sb-me { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: linear-gradient(90deg, #0d5f9a, #1584c8); border-top: 2px solid #8fe0ff; font-family: system-ui, sans-serif; color: #fff; }
   .sb-mt { font-weight: 800; font-size: 14px; white-space: nowrap; } .sb-mt small { font-weight: 600; font-size: 11px; margin-left: 5px; color: #cfeeff; } .sb-mt.none { flex: 1 1 auto; text-align: center; font-size: 13px; }
   .sb-ms { flex: 1 1 auto; text-align: right; font-weight: 700; font-size: 14px; white-space: nowrap; }
@@ -602,13 +607,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
-<script src="i18n.js?v=20261225a"></script>
+<script src="i18n.js?v=20261225b"></script>
 <script>I18N.apply();</script>
 <script src="firebase-config.js?v=20261207s"></script>
-<script>window.STO_CONFIG = { WAR_BASE: 30000, CACHE_MIN: 5, FACTION_SWITCH: 'free' };  // 무료 3회·시즌 이용권은 leaderboard.js + 서버 규칙</script>
+<script>window.STO_CONFIG = { WAR_BASE: 30000, CACHE_MIN: 5, FACTION_SWITCH: 'free', BOARD: 'simple' };  // 무료 3회·시즌 이용권은 leaderboard.js + 서버 규칙</script>
 <script src="audio.js?v=20261007o"></script>
-<script src="leaderboard.js?v=20261225a"></script>
-<script src="war.js?v=20261225a"></script>
+<script src="leaderboard.js?v=20261225b"></script>
+<script src="war.js?v=20261225b"></script>
 <script>
   // iOS 더블탭 확대/핀치 확대 방지 (버튼 연타 시 화면이 커지는 문제)
   (function () {
@@ -623,6 +628,6 @@
     document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
   })();
 </script>
-<script src="game.js?v=20261220c"></script>
+<script src="game.js?v=20261225b"></script>
 </body>
 </html>
