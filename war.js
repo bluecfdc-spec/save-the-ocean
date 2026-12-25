@@ -232,7 +232,7 @@
   WAR.repaint = () => mounts.forEach(paint);
   // 시즌은 3등분에서 시작: 세력마다 기본 점수(BASE)를 깔고, 올라온 점수만큼 전선이 밀린다
   const BASE = (window.STO_CONFIG || {}).WAR_BASE || 30000;
-  WAR.refresh = async function () { last = await LB.warTotals(); if (last) last.forEach(x => { x.w = x.total + BASE; }); WAR.repaint(); return last; };
+  WAR.refresh = async function () { if (LB.simple) return null; last = await LB.warTotals(); if (last) last.forEach(x => { x.w = x.total + BASE; }); WAR.repaint(); return last; };
   window.addEventListener('resize', () => WAR.repaint());
   WAR.assets.then(() => WAR.repaint());   // 문장 그림이 늦게 로드돼도 목록 아이콘이 바뀌도록
   window.WAR = WAR;

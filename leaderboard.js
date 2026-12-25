@@ -53,6 +53,21 @@
   // war.js 가 제목에 쓰는 값 (예전 월간 → 지금은 시즌)
   LB.warMonth = function () { const s = SEASON(); return { season: s, key: 's' + s.n }; };
 
+  // ───────── 한 줄 순위판 (2026-12-25 지침 15) ─────────
+  //  세력 점유율·탭 없이 1등부터 10등까지 + 맨 아래 내 최고 기록의 등수. 켜는 법:
+  //   · 미리보기: 주소 뒤에 ?preview=board (예시 점수로만 보여 주고 서버는 읽지 않음)
+  //   · 정식 반영: index.html 의 STO_CONFIG 에 BOARD: 'simple'
+  LB.demo = !!window.PREVIEW_BOARD || new URLSearchParams(location.search).get('preview') === 'board';
+  if (LB.demo) LB.ready = true;
+  LB.simple = LB.demo || (window.STO_CONFIG || {}).BOARD === 'simple';
+  const DEMO_ROWS = [['파도사냥꾼', 'KR', 48200, '12.24'], ['DeepBlue', 'US', 45900, '12.23'], ['심해왕', 'KR', 41350, '12.25'], ['Kaito7', 'JP', 38800, '12.22'], ['바다거북', 'KR', 36100, '12.24'],
+    ['Nemo', 'CA', 33450, '12.21'], ['잠수함킬러', 'KR', 31200, '12.25'], ['Marlin', 'FR', 29700, '12.20'], ['돌고래', 'KR', 27900, '12.23'], ['Sailor', 'GB', 26500, '12.22']]
+    .map((r, i) => ({ id: 'demo' + i, uid: 'demo' + i, name: r[0], flag: r[1], score: r[2], total: r[2], plays: 1, date: '2026.' + r[3], faction: 0 }));
+  const DEMO_BEST = 8000;   // 예시의 내 최고 점수 = 100등
+  const demoRank = s => { const up = DEMO_ROWS.filter(r => r.score > s).length; return up < 10 ? up + 1 : s >= DEMO_BEST ? 11 + Math.round((26500 - s) / (26500 - DEMO_BEST) * 89) : 100 + Math.round((DEMO_BEST - s) / DEMO_BEST * 148); };
+  const demoMe = () => { const s = Math.max(DEMO_BEST, LB.localBest()); return { score: s, total: s, plays: 1, rank: demoRank(s) }; };
+  const demoTop = () => { const m = demoMe(); if (m.rank > 10) return DEMO_ROWS; const p = LB.profile() || {}; const r = DEMO_ROWS.slice(); r.splice(m.rank - 1, 0, { id: 'me', uid: 'me', mine: true, name: p.name || t('sb.you'), flag: p.flag || 'KR', score: m.score, date: LB.formatToday() }); return r.slice(0, 10); };
+
   LB.formatToday = function () { const d = new Date(); return d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()); };
   const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
 
@@ -182,16 +197,25 @@
     if (!snap) return null;
     const rows = []; snap.forEach(d => rows.push(rowOf(d, d.data()))); cset(ck, rows); return rows.slice(0, k);
   }
-  LB.top = async function (k) { if (!LB.ready) return null; try { return await topOf(SEASON().n, k || 10); } catch (e) { console.warn('top failed', e); return null; } };
+  LB.top = async function (k) { if (LB.demo) return demoTop(); if (!LB.ready) return null; try { return await topOf(SEASON().n, k || 10); } catch (e) { console.warn('top failed', e); return null; } };
   // 이 점수가 이번 시즌 전체 몇 등인지 (나보다 높은 기록 수 + 1) — 읽기 1건
   LB.rank = async function (score) {
+    if (LB.demo) return score > 0 ? demoRank(score) : null;
     if (!LB.ready || !(score > 0)) return null;
     try { const r = await timeout(aggregate(bestCol(SEASON().n), [{ alias: 'n', count: {} }], scoreAbove(score)), 10000); return r ? r.n + 1 : null; }
     catch (e) { console.warn('rank failed', e); return null; }
   };
   // 내 시즌 기록: { score, total, plays, rank } 또는 null (로그인 + 기록이 있을 때)
   LB.me = async function () {
-    const a = myAcct(); if (!a || !a.best) return null;
+    if (LB.demo) return demoMe();
+    const a = myAcct();
+    if (!a || !a.best) {
+      // 한 줄 순위판: 아직 안 올린 기록도 이 기기의 최고 점수로 몇 등인지 알려 준다
+      const s = LB.simple ? Math.floor(LB.localBest()) : 0; if (!(s > 0)) return null;
+      const k = 'merank' + SEASON().n + '_' + s; let r = cget(k);
+      if (r === null) { r = await LB.rank(s); if (r) cset(k, r); }
+      return { score: s, rank: r, pending: true };
+    }
     const ck = 'merank' + SEASON().n + '_' + a.best.score; let rank = cget(ck);
     if (rank === null) { rank = await LB.rank(a.best.score); if (rank) cset(ck, rank); }
     return Object.assign({ rank }, a.best);
@@ -306,8 +330,29 @@
   LB.escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nameHtml = r => { const fc = window.WAR && WAR.byId(r.faction); return (fc ? '<i class="fdot" style="background:' + fc.color + '"></i>' : '') + (window.WAR ? WAR.flagEmoji(r.flag) + ' ' : '') + LB.escape(r.name); };
 
+  // 한 줄 순위판: 1등부터 쭉(국기·이름·점수·날짜) + 맨 아래 내 최고 기록. 줄 높이는 남는 자리에 맞춰 스크롤 없이
+  function renderSimple(el, rows, me) {
+    const s = SEASON(), myUid = authUid() || (LB.profile() || {}).uid;
+    const li = (r, i) => r
+      ? '<li class="r' + (i + 1) + (r.mine || (myUid && r.uid === myUid) ? ' me' : '') + '"><span class="sb-n">' + (i + 1) + '</span><span class="sb-f">' + (window.WAR ? WAR.flagEmoji(r.flag) : '') + '</span><span class="sb-name">' + LB.escape(r.name) + '</span><span class="sb-s">' + I18N.num(r.score) + '</span><span class="sb-d">' + LB.escape(r.date.slice(5)) + '</span></li>'
+      : '<li class="empty"><span class="sb-n">' + (i + 1) + '</span><span class="sb-f"></span><span class="sb-name">–</span><span class="sb-s"></span><span class="sb-d"></span></li>';
+    const list = rows === null ? '<div class="note sb-note">' + (LB.ready ? t('lb.fail') : t('lb.notset')) + '</div>'
+      : '<ul class="sb-list">' + Array.from({ length: 10 }, (_, i) => li(rows[i], i)).join('') + '</ul>';
+    const mine = me
+      ? '<span class="sb-mt">' + t('lb.me.best') + (me.pending ? '<small>' + t('sb.pending') + '</small>' : '') + '</span><span class="sb-ms">' + t('lb.pts', { n: I18N.num(me.score) }) + '</span><b class="sb-mr">' + (me.rank ? t('sb.rank', { n: I18N.num(me.rank) }) : '–') + '</b>'
+      : '<span class="sb-mt none">' + t('sb.none') + '</span>';
+    el.innerHTML = '<div class="sb-head"><b>' + t('sb.title', { n: s.n }) + '</b><span>' + (LB.demo ? t('sb.demo') : t('sb.until', { d: s.end.slice(5) })) + '</span></div>' + list + '<div class="sb-me">' + mine + '</div>';
+    fitSimple(el);
+  }
+  function fitSimple(el) { const ul = el.querySelector('.sb-list'); if (ul && ul.clientHeight) ul.style.setProperty('--rh', ul.clientHeight / 10 + 'px'); }
+  if (LB.simple) {
+    document.body.classList.add('simple-board');
+    if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => fitSimple(e.target))); ['top3', 'top10'].forEach(id => ro.observe(document.getElementById(id))); }
+  }
+
   // 시즌 TOP 10 + 내 기록(누적 · 최고 · 전체 등수)
   LB.renderList = function (el, rows, me) {
+    if (LB.simple) return renderSimple(el, rows, me);
     const s = SEASON();
     const head = '<div class="lb-head">' + t('lb.seasonHead', { n: s.n, a: s.start, b: s.end }) + '</div>';
     let body;
@@ -327,6 +372,7 @@
 
   // 명예의 전당: 시즌별 개인 1등 + 점령전 1등 세력
   LB.renderSeasons = async function (el) {
+    if (LB.simple) return;
     el.innerHTML = '<div class="note">' + t('loading') + '</div>';
     const list = await LB.hall(), cur = SEASON();
     if (!list.length) { el.innerHTML = '<div class="hall-h">' + t('hall.title') + '</div><div class="note">' + t('hall.first', { n: cur.n, d: cur.end }) + '</div>'; return; }
