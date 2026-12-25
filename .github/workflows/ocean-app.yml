@@ -17,7 +17,7 @@ on:
         description: '무엇을 할까'
         type: choice
         default: check
-        options: [check, testflight, listing]
+        options: [check, testflight, listing, status, release]
 permissions:
   contents: write
 concurrency:
@@ -192,7 +192,7 @@ jobs:
 
   # 앱 화면 자동 채우기 (소개글·스크린샷·카테고리·연령 등급·빌드 연결·상품 심사 사진) — 심사 제출은 하지 않음
   ios-listing:
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'listing'
+    if: github.event_name == 'workflow_dispatch' && (inputs.target == 'listing' || inputs.target == 'status' || inputs.target == 'release')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults: { run: { working-directory: ocean-app } }
@@ -209,5 +209,6 @@ jobs:
           else printf '%s' "$P8" | tr -d ' \n\r' | base64 --decode > "$RUNNER_TEMP/keys/k.p8"; fi
           export KEY_PATH="$RUNNER_TEMP/keys/k.p8"
           python3 -m pip install --quiet 'pyjwt[crypto]' requests
-          python3 scripts/asc-listing.py
+          if [ "${{ inputs.target }}" = listing ]; then python3 scripts/asc-listing.py
+          else RELEASE=$([ "${{ inputs.target }}" = release ] && echo 1 || echo 0) python3 scripts/asc-release.py; fi
           rm -rf "$RUNNER_TEMP/keys"
