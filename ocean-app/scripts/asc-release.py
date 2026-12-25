@@ -21,6 +21,23 @@ for v in vers:
 iap = call('GET', '/v1/apps/%s/inAppPurchasesV2' % app['id'], params={'filter[productId]': PRODUCT})['data']
 for i in iap: out.append('상품 %s: %s' % (i['attributes']['productId'], i['attributes']['state']))
 v = vers[0]; st = v['attributes']['appStoreState']
+try:
+    av = call('GET', '/v1/apps/%s/appAvailabilityV2' % app['id'])['data']
+    ta, nxt = [], '/v2/appAvailabilities/%s/territoryAvailabilities?limit=200&include=territory' % av['id']
+    while nxt:
+        r = call('GET', nxt.replace(API, '')); ta += r['data']; nxt = r.get('links', {}).get('next')
+    for t in ta:
+        tid = t['relationships']['territory']['data']['id'] if t.get('relationships', {}).get('territory', {}).get('data') else t['id']
+        a = t['attributes']
+        if tid in ('KOR', 'USA', 'JPN') or tid.startswith('KOR'):
+            out.append('국가 %s: 판매 %s, 상태 %s, 출시일 %s' % (tid, a.get('available'), a.get('contentStatuses'), a.get('releaseDate')))
+    bad = {}
+    for t in ta:
+        for c in t['attributes'].get('contentStatuses') or []:
+            if c != 'AVAILABLE': bad[c] = bad.get(c, 0) + 1
+    out.append('국가 수 %d, 판매 가능 %d, 문제 상태: %s' % (len(ta), sum(1 for t in ta if t['attributes'].get('available')), bad))
+except SystemExit as e:
+    out.append('국가 정보 못 읽음: %s' % e)
 if os.environ.get('RELEASE') == '1':
     if st == 'PENDING_DEVELOPER_RELEASE':
         call('POST', '/v1/appStoreVersionReleaseRequests', json={'data': {'type': 'appStoreVersionReleaseRequests',
