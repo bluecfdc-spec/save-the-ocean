@@ -175,8 +175,11 @@
   /* 미리보기 B (2026-12-29): 오션럼블 12/25 점수판처럼 순위·명예의 전당 두 칸 — 실제 게임(index.html)은 그대로 */
   .rtabs .tabbar button[data-tab="war"], .rtabs [data-pane="war"] { display: none !important; }
   .rtabs .tabbar { --tabc: #ffd24a !important; } .rtabs .tabbar button[data-tab="top"] { --c: #ffd24a; }
-  .rtabs .lbbox ul.lb li { padding: 6px 2px; }
-  .rtabs .lbbox .lb-me { margin-top: auto; background: linear-gradient(90deg, #6a4a12, #a8781e); border: 1.5px solid #ffd451; border-radius: 10px; color: #fff; }
+  .rtabs .pane.lbbox.on { overflow: hidden; }   /* 스크롤 없이 한 화면: 10줄이 칸 높이를 나눠 갖고, 내 등수 줄은 맨 아래 고정 */
+  .rtabs .pane.lbbox > ul.lb { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .rtabs .pane.lbbox > ul.lb li { flex: 1 1 0; min-height: 0; padding: 0 2px; font-size: clamp(13px, 2.2vh, 17px); }
+  .rtabs .lbbox .lb-me { flex: 0 0 auto; }
+  .rtabs .lbbox .lb-me { background: linear-gradient(90deg, #6a4a12, #a8781e); border: 1.5px solid #ffd451; border-radius: 10px; color: #fff; }
   .pv-tag { position: fixed; left: 8px; top: 8px; z-index: 90; font: 12px system-ui, sans-serif; color: #1a1206; background: #ffd451; border-radius: 8px; padding: 3px 8px; pointer-events: none; }
 </style>
 </head>
